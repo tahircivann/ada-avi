@@ -1,0 +1,36 @@
+ <aside id="studio" hidden>
+  <div id="labTitle"><i data-i="code"></i><h2>Kod atölyesi</h2><span class="grow"></span><small id="runtime">Python 3.12</small></div>
+  <div id="tabBar">
+   <button id="myFile" aria-pressed="true">cozum.py</button><button id="givenFile" aria-pressed="false" title="Hazır yardımcı fonksiyon">hazir.py</button>
+   <div class="grow"></div>
+   <button id="revert" aria-label="Başlangıç koduna dön" title="Başlangıç koduna dön"><i data-i="reset"></i></button>
+   <button id="labCopy" aria-label="Kodun tamamını kopyala" title="Kodun tamamını kopyala"><i data-i="copy"></i></button>
+  </div>
+  <div id="codeBox">
+   <div id="lns" aria-hidden="true"></div>
+   <div id="editorContent">
+    <pre id="under" aria-hidden="true"></pre>
+    <textarea id="codeInput" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Python kodunu buraya yaz"></textarea>
+   </div>
+  </div>
+  <div id="subCode"><span id="saveLabel"></span><button id="nextMine" hidden>Kendi satırıma git<i data-i="next"></i></button><button id="fillNext">Sonraki boşluk<i data-i="next"></i></button></div>
+  <div id="editorActions">
+   <button id="execute"><i data-i="play"></i>Çalıştır<kbd>⌘ ↵</kbd></button>
+   <button id="debug" title="Kendi Python kodunda satır satır ilerle"><i data-i="step"></i>Adım adım</button>
+   <button id="clue"><i data-i="lamp"></i>İpucu</button>
+   <button id="sample">Çözüm</button>
+  </div>
+  <div id="debugTools" hidden>
+   <button id="backEdit"><i data-i="pen"></i>Düzenle</button>
+   <button id="jumpChange">Değişime git</button>
+   <button id="jumpEnd">Sonucu gör</button>
+  </div>
+  <section id="console">
+   <div id="consoleHeader">
+    <button id="checks" aria-pressed="true">Testler <span id="checkCount"></span></button>
+    <button id="print" aria-pressed="false">Çıktı</button><span class="grow"></span>
+    <button id="showSuite">Tüm testler<i data-i="next"></i></button>
+   </div>
+   <div id="results" role="status"></div><pre id="stdout" hidden></pre>
+  </section>
+ </aside>

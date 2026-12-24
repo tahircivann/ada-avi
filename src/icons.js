@@ -1,0 +1,31 @@
+const defs={
+ code:'<path d="m7 6-5 6 5 6M17 6l5 6-5 6M14 4l-4 16"/>',
+ return:'<path d="m9 6-6 6 6 6M3 12h17"/>',
+ lamp:'<path d="M8.8 17.5c0-3.5-3.8-4.1-3.8-8.5a7 7 0 0 1 14 0c0 4.4-3.8 5-3.8 8.5ZM10 21h4"/>',
+ globe:'<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5q8 9.5 0 19-8-9.5 0-19Z"/>',
+ game:'<path d="M7.5 5.5h9c2.4 0 3.3 1.7 4 4.3l1.5 6.7c.5 2.5-2.2 3.5-3.8 2L15.6 16H8.4l-2.6 2.5c-1.6 1.5-4.3.5-3.8-2l1.5-6.7c.7-2.6 1.6-4.3 4-4.3ZM8 9v4m-2-2h4M15 12h.01M17.5 9.5h.01"/>',
+ down:'<path d="m6 9 6 6 6-6"/>',
+ star:'<path d="m12 1.8 3.13 6.4 7.07 1.03-5.1 4.98 1.2 7.04-6.3-3.33-6.3 3.33 1.2-7.04L1.8 9.23l7.07-1.04Z" fill="#ffca34" stroke="#eba122" stroke-width="1.6"/><path d="m11.6 6-2 4.2-3.3.48" stroke="#ffe88a" stroke-width="1.5"/>',
+ pen:'<path d="m15 6 3.5 3.5M4 20l5-1.25L21 6.5a2 2 0 0 0 0-3l-.5-.5a2.1 2.1 0 0 0-3 0L5.25 15zM13 21h8"/>',
+ help:'<circle cx="12" cy="12" r="9.25"/><path d="M9.3 9a2.76 2.76 0 0 1 5.4 1c0 2-2.7 2-2.7 4M12 17h.01"/>',
+ flag:'<path d="M5 22V3" stroke="#334559" stroke-width="2.3"/><path d="M6 4c6-4 9 3.5 15 0v10c-6 3.5-9-4-15 0" stroke="#e54937" fill="#fa634c" stroke-width="1.3"/><path d="M8 6q3-1 6 1" stroke="#ff9e7d" stroke-width="1.3"/>',
+ check:'<path d="m12 1 9.5 5.5v11L12 23l-9.5-5.5v-11Z" fill="#06ab88" stroke="none"/><path d="m7.7 11.5 3.2 3.3 5.8-6" stroke="white" stroke-width="2.45"/>',
+ cube:'<path d="m12 2 9 5v10l-9 5-9-5V7Z M3 7l9 5 9-5M12 12v10"/>',
+ grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+ minus:'<path d="M5 12h14"/>',plus:'<path d="M5 12h14M12 5v14"/>',
+ expand:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+ shrink:'<path d="M4 9h5V4M15 4v5h5M20 15h-5v5M9 20v-5H4"/>',
+ reset:'<path d="M4 10a8.3 8.3 0 1 1 1.25 7M4 4v6h6"/>',
+ prev:'<path d="M6 5v14M19 5 9 12l10 7Z" fill="currentColor"/>',step:'<path d="M18 5v14M5 5l10 7-10 7Z" fill="currentColor"/>',
+ play:'<path d="M6 4q0-2 2-.9l12 7.7q1.5 1.2 0 2.4L8 20.9q-2 1.1-2-.9z" fill="currentColor" stroke="none"/>',
+ pause:'<path d="M8 5v14M16 5v14" stroke-width="5"/>',
+ copy:'<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15.5 5V4Q15.5 3 14 3H5Q3 3 3 5v9q0 2 2 2"/>',
+ bfs:'<rect x="3" y="6" width="4" height="12" rx="1.15"/><rect x="10" y="6" width="4" height="12" rx="1.15"/><rect x="17" y="6" width="4" height="12" rx="1.15"/>',
+ dfs:'<path d="m12 3 10 5-10 5L2 8ZM2 12l10 5 10-5M2 16l10 5 10-5"/>',
+ compare:'<path d="M4 8h16l-4-4M20 16H4l4 4"/>',
+ close:'<path d="m6 6 12 12M6 18 18 6"/>',
+ next:'<path d="M4 12h16m-7-7 7 7-7 7"/>',
+ ok:'<path d="m4 12 5 5L20 6"/>'
+};
+export const icon=name=>'<i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+defs[name]+'</svg></i>';
+export function paintIcons(){document.querySelectorAll('[data-i]').forEach(i=>i.outerHTML=icon(i.dataset.i))}
