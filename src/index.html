@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Ada Avı • BFS ve DFS</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+ <div class="brand"><svg class="logo" viewBox="0 0 60 56" fill="none" aria-hidden="true">
+ <path d="M5 32 Q2 34 4 41L23 51Q29 54 35 51L55 41Q58 39 55 31" fill="#08798B"/>
+ <path d="M4 35L24 45Q29 48 35 45L56 35V39L34 50Q29 52 24 50L4 40Z" fill="#1BC7CA"/>
+ <path d="M6 30L23 22Q29 19 35 22L54 30Q59 33 54 36L35 45Q29 48 23 45L6 36Q1 33 6 30Z" fill="#FFCF69"/>
+ <path d="M9 29L25 22Q29 20 34 22L50 29L50 33L33 41Q29 43 25 41L9 33Z" fill="#BD7B37"/>
+ <path d="M8 27L25 19Q29 17 34 19L51 27L51 31L33 39Q29 41 25 39L8 31Z" fill="#179762"/>
+ <path d="M9 25L24 18Q29 16 34 18L50 25Q54 27 50 29L34 36Q29 38 24 36L9 29Q5 27 9 25Z" fill="#83D047"/>
+ <ellipse cx="29" cy="27.8" rx="6" ry="2.5" fill="#489C43"/><path d="M28 27V4" stroke="#1D3642" stroke-width="3.3" stroke-linecap="round"/>
+ <path d="M29 4Q35 1 40 4T51 5L49 16Q43 18 39 15T29 15" fill="#FF5D4C"/>
+ <path d="M11 25L22 20" stroke="#C9F555" stroke-width="2.5" stroke-linecap="round"/>
+ </svg><h1>Ada Avı</h1></div>
+ <span class="sep"></span>
+ <button class="mapselect" id="maps" aria-label="Bölüm seç"><span id="level">01</span><strong id="levelname">Mercan Koyu</strong><i data-i="down"></i></button>
+ <button id="difficulty" aria-haspopup="dialog" aria-label="Zorluk seviyesi">Kolay</button>
+ <div class="grow"></div>
+ <button id="stars" class="reward" aria-label="Bölümler ve yıldızların"><i data-i="star"></i><b id="score">0</b><span>/ 15</span></button>
+ <span class="sep endsep"></span>
+ <button id="labToggle" aria-label="Kod yaz" title="Kod yaz"><i data-i="code"></i><span>Kod yaz</span></button>
+ <button id="pilot" aria-pressed="false" aria-label="Pilot modu" title="Pilot modu"><i data-i="game"></i><span>Pilot modu</span></button>
+ <button class="edit" id="edit"><i data-i="pen"></i><span>Harita çiz</span></button>
+ <button class="help" id="help" title="Nasıl oynanır?" aria-label="Nasıl oynanır?"><i data-i="help"></i></button>
+</header>
+<main>
+ <section id="stage" aria-label="Oyun alanı">
+  <div id="view"><div id="labels"></div><div id="tip" hidden></div></div>
+  <div id="hud">
+   <div class="stats glass">
+    <div><i data-i="flag"></i><span id="unitTitle">Ada</span><b id="islands">0</b></div>
+    <div><i data-i="check"></i><span id="visitTitle">Ziyaret</span><b id="visited">0</b><small id="total">/ 17</small></div>
+   </div>
+   <div class="views glass"><button id="three" aria-pressed="true"><i data-i="cube"></i>3D</button><button id="matrix" aria-pressed="false"><i data-i="grid"></i>Matris</button></div>
+  </div>
+  <div id="viewtools">
+   <button id="compass" class="glass" aria-label="Kamerayı sıfırla" title="Kamerayı sıfırla"><svg viewBox="0 0 48 48" id="needle"><path fill="#ec6049" d="M24 5L31.5 24 24 21 16.5 24Z"/><path fill="#1c4051" d="M24 43L31.5 24 24 27 16.5 24Z"/><circle cx="24" cy="24" r="2" fill="#1c4051"/><path d="M6 24h3M39 24h3" stroke="#759eaa" stroke-width="2" stroke-linecap="round"/></svg></button>
+   <div class="grow"></div>
+   <div class="zooms glass"><button id="zoomout" aria-label="Uzaklaştır"><i data-i="minus"></i></button><button id="zoomin" aria-label="Yakınlaştır"><i data-i="plus"></i></button></div>
+   <button id="expand" class="glass" title="Haritayı büyüt" aria-label="Haritayı büyüt"><i data-i="expand"></i></button>
+  </div>
+  <section id="deck">
+   <div id="coach">
+    <div class="avatar"><svg viewBox="0 0 78 78" fill="none" aria-hidden="true">
+     <defs>
+      <linearGradient id="warm" x2=".3" y2="1"><stop stop-color="#FFF0A3"/><stop offset=".23" stop-color="#FFCD40"/><stop offset="1" stop-color="#F38D21"/></linearGradient>
+      <linearGradient id="shade" x2=".4" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#C3E4F0"/></linearGradient>
+     </defs>
+     <circle cx="39" cy="41" r="34" fill="#D9F5F3"/>
+     <g transform="rotate(-8,39,39)" stroke="#163549" stroke-width="2.7" stroke-linejoin="round">
+      <path d="M25 73L26 65Q27 57 39 57T53 65L54 73" fill="url(#warm)"/>
+      <path d="M40 11V23" stroke-width="3.7"/>
+      <circle cx="40" cy="10" r="5" fill="#FF6945"/>
+      <rect x="5" y="33" width="68" height="19" rx="7" fill="url(#warm)"/>
+      <rect x="12" y="19" width="54" height="44" rx="18" fill="url(#shade)"/>
+      <path d="M14 33Q17 17 36 18L48 18Q63 18 66 33Q42 26 14 33Z" fill="url(#warm)"/>
+      <rect x="19" y="32" width="43" height="25" rx="12" fill="#15354B"/>
+      <path d="M29 43V46M51 43V46" stroke="#6DFFF6" stroke-width="5.2" stroke-linecap="round"/>
+      <path d="M36 47Q40 52 44 47" stroke="#6DFFF6" stroke-linecap="round" stroke-width="2.1"/>
+      <path d="M27 25L34 23" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+     </g></svg></div>
+    <div class="speech" aria-live="polite"><div id="topic"></div><h2 id="heading"></h2><p id="desc"></p></div>
+    <div id="answers"></div>
+   </div>
+   <div id="labBar" hidden>
+    <div id="missions"></div>
+    <div id="tracebar" hidden>
+     <button id="tracePrev" aria-label="Önceki satır"><i data-i="prev"></i></button>
+     <button id="tracePlay" aria-label="Kaydı oynat veya duraklat"><i data-i="play"></i>İzle</button>
+     <button id="traceNext" aria-label="Sonraki satır"><i data-i="step"></i>Adım</button>
+     <button id="traceSpeed" title="İzleme hızı" aria-label="İzleme hızı">1×</button>
+     <input id="traceRange" type="range" min="0" max="1" value="0" aria-label="Python kaydı">
+     <span id="traceIndex"></span><button id="traceClose">Düzenle</button>
+    </div>
+   </div>
+   <div id="pilotbar" hidden>
+    <button id="pilotreset" aria-label="Yeniden başla"><i data-i="reset"></i>Yeniden</button>
+    <button id="hint">İpucu</button>
+    <div id="routeTrack"><div id="routeFill"></div></div><b id="routeCount"></b>
+    <button id="exitpilot">Keşfe dön</button>
+   </div>
+   <div id="bar">
+    <button id="reset" class="icon" title="Başa dön (R)" aria-label="Başa dön"><i data-i="reset"></i></button>
+    <button id="prev" class="icon" title="Geri (←)" aria-label="Önceki adım"><i data-i="prev"></i></button>
+    <button id="play"><i data-i="play"></i>Oynat</button>
+    <button id="step" title="Bir adım ilerle (→)"><i data-i="step"></i>Adım</button>
+    <input id="progress" type="range" min="0" max="1" value="0" aria-label="Kod akışı">
+    <span id="index">0 / 0</span>
+    <button id="speed" title="Oynatma hızı">1×</button>
+   </div>
+  </section>
+  <section id="matrixView" hidden>
+   <div id="matbox"><div class="matheader"><b id="matTitle">Çalışma matrisi</b><button id="orig">Girdiyi gör</button></div>
+    <div id="matcells"></div><div class="legend" id="legend"></div>
+   </div>
+  </section>
+  <div id="toast" role="status" hidden></div>
+  <canvas id="party"></canvas>
+ </section>
+ <aside id="normalAside">
+  <div id="modes">
+   <div class="toggle"><button id="bfs" aria-pressed="true"><i data-i="bfs"></i>BFS<span>Kuyruk</span></button>
+   <button id="dfs" aria-pressed="false"><i data-i="dfs"></i>DFS<span>Yığın</span></button></div>
+   <button id="compare" aria-label="BFS ve DFS’yi karşılaştır" title="BFS ve DFS’yi karşılaştır"><i data-i="compare"></i></button>
+  </div>
+  <div class="file">
+   <svg class="py" viewBox="0 0 32 32" aria-hidden="true"><path fill="#5DAEEB" d="M16 1C9 1 9 3 9 5V9H16V10H6Q1 10 1 16T6 22H8V18Q8 15 12 15H20Q23 15 23 12V5Q23 1 16 1Z"/><path fill="#FFD15C" transform="rotate(180 16 16)" d="M16 1C9 1 9 3 9 5V9H16V10H6Q1 10 1 16T6 22H8V18Q8 15 12 15H20Q23 15 23 12V5Q23 1 16 1Z"/><circle cx="12.5" cy="5.2" r="1.5" fill="#15324a"/><circle cx="19.5" cy="26.8" r="1.5" fill="#15324a"/></svg>
+   <strong>adalar.py</strong><div class="grow"></div>
+   <label title="İşaretleme için matrisin satırlarını kopyala"><input type="checkbox" id="preserve" checked><span class="switch"></span>Girdiyi koru</label>
+   <button id="copy" aria-label="Python kodunu kopyala" title="Python kodunu kopyala"><i data-i="copy"></i></button>
+  </div>
+  <div id="editor" aria-label="Çalışan Python kodu"><div id="lines"></div></div>
+  <section class="memory">
+   <div class="memtitle"><i id="struct"></i><strong id="memName">Kuyruk</strong><b id="policy">FIFO</b><span class="grow"></span><span id="rule"></span></div>
+   <div id="items"></div>
+  </section>
+ </aside>
+<!--LAB-->
+</main>
+<dialog id="dialog" aria-labelledby="modalHeading"><div id="modal"></div></dialog>
+<script type="application/octet-stream" id="pythonBits">PYSOURCE</script>
+<script>/*BUNDLE*/</script>
+</body>
+</html>
