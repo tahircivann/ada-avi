@@ -1,6 +1,7 @@
 import {createWorld} from './gfx';
 import {generate,levels as basicLevels,source,coord,dirs} from './engine';
 import {icon,paintIcons} from './icons';
+import {pathSteps} from './path';
 paintIcons();
 const $=id=>document.getElementById(id);
 const bind=(id,fn)=>$(id).onclick=fn;
@@ -498,7 +499,7 @@ function compare(){
  modal('BFS ve DFS karşılaştırması','<p>Sayılar Piko’nun hücreleri <b>işleme sırasını</b> gösterir. Komşular iki yöntemde de sağ, aşağı, sol ve yukarı sırasıyla eklenir.</p><div class="pair">'+mini(a,false)+mini(b,true)+'</div><p>'+(dif<0?'Burada iki yöntem aynı sırayı izliyor. İki farklı yöne ayrılan bir kara çizerek tekrar dene.':'İlk fark <b>'+(dif+1)+'. adımda</b>. BFS '+fmt(a.order[dif])+', DFS '+fmt(b.order[dif])+' hücresini seçiyor.')+'</p><p class="callout">İki yöntem de <b>'+a.count+' ada</b> buldu. BFS en yakın katmanı tarar. DFS son eklenen komşudan derine gider. İkisi de tüm bağlı karaları işaretler.</p><h3>Mülakat ipucu</h3><p>Önce girdiyi değiştirmenin kabul edilip edilmediğini sor. Kopyalama O(m×n) ek alan ister. Kopyasız sürümde de kuyruk veya yığın için yer gerekir.</p>');
 }
 async function copyCode(){
- const txt=(lab?[goal().helper,drafts[task]].filter(Boolean).join('\n\n'):lines.map(l=>l.s).join('\n'))+'\n\n'+'grid = ['+grid.map(row=>"list('"+row+"')").join(', ')+']\nprint(ada_say(grid))\n';
+ const txt=(lab?[goal().helper,draft()].filter(Boolean).join('\n\n'):lines.map(l=>l.s).join('\n'))+'\n\n'+'grid = ['+grid.map(row=>"list('"+row+"')").join(', ')+']\nprint(ada_say(grid))\n';
  let ok=false;
  try{await navigator.clipboard.writeText(txt);ok=true}catch{
   const area=document.createElement('textarea');area.value=txt;document.body.append(area);area.select();

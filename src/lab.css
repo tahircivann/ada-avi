@@ -356,3 +356,18 @@
  #tracebar #traceIndex{display:none}
  #tracebar #traceSpeed{min-width:32px;font-size:12px;padding-inline:3px}
 }
+/* Öğrenme adımları */
+#path{display:flex;align-items:center;gap:6px;padding:8px var(--space);border-bottom:1px solid #2b3d52;flex:none}
+#path[hidden]{display:none}
+#path button{height:32px;min-width:32px;padding:0 9px;border-radius:9px;background:#1b2f46;color:#a9c0d6;font-size:13px;font-weight:750;gap:7px;flex:none}
+#path button:hover{background:#264059;color:#fff}
+#path button.done{color:#7fe3c4}
+#path button[aria-pressed=true]{background:#66daba;color:#0a3735}
+#path button span{font:500 12.5px var(--mono)}
+#path #classic{margin-left:auto;background:#164045;color:#88f5d6}
+#dialog:has(.classic){width:min(1060px,94vw);max-width:none}
+#modal .classic{align-items:start}
+#modal .classic>div{min-width:0}
+#modal .classic .block{overflow-x:auto;white-space:pre;font-size:12px}
+@media(max-width:900px){.stepping-code #path{display:none}}
+@media(max-width:480px){#path{gap:4px;padding-inline:12px}#path button{min-width:29px;padding:0 7px}#modal .classic{grid-template-columns:1fr}}

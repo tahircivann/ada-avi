@@ -10,9 +10,22 @@ Piko ile 3B haritada birbirine bağlı kara gruplarını say. Bir hücreden yaln
 - **Keşif** — Aynı haritada BFS kuyruğunu ve DFS yığınını karşılaştır. Python satırlarına tıklayarak açıklamalarını oku.
 - **Pilot** — Bir sonraki hücreyi kendin seç ve Piko'yu yönlendir.
 
+## tara fonksiyonunu parça parça öğren
+
+Kolay seviyenin ilk görevi altı kısa adımdan oluşur. Her adımda tek bir fikri yazarsın:
+
+1. `kara_mi` — önce sınırı, sonra değeri kontrol et.
+2. `isaretle` — aynı kareyi iki kez sayma.
+3. `komsular` — dört yönü üret.
+4. **İlk tur** — yalnızca ilk karenin yanındaki karaları işaretle. Piko adanın ortasında durur.
+5. **Kuyruk** — bekleyen kareleri sıraya koy ve adayı bitir. Bu, BFS algoritmasıdır.
+6. `ada_say` — parçaları birleştir ve adaları say.
+
+Geçtiğin adımın kodu sonraki adımda `hazir.py` dosyasına girer. Altıncı adımdan sonra **Klasik** düğmesi, kodunu kaynaklarda göreceğin kısa sürümle yan yana gösterir.
+
 ## Kendi kodunu adım adım dene
 
-1. **Kolay** seviyesinde ilk sarı `...` işaretini seç ve sayacı bir artıran satırı yaz. İkinci boşluğu şimdilik olduğu gibi bırak.
+1. **Kolay** seviyesinin altıncı adımında ilk sarı `...` işaretini seç ve sayacı bir artıran satırı yaz. İkinci boşluğu şimdilik olduğu gibi bırak.
 2. **Çalıştır** ile Piko'yu izle veya **Sonucu gör** ile kaydın sonuna git. Sayaç neden ada sayısından büyük çıktı?
 3. Aynı grup ikinci kez sayıldıysa **Çift sayımı bul** düğmesi seni sayacın yeniden arttığı adıma götürür. Bu özellik `return` ile döndürdüğün sayacı ve izlenebilen hücre konumlarını kullanır.
 4. **Düzenle** ile koduna dön. Bu kez bağlı karaları işaretle ve **Çalıştır** ile tüm testleri yeniden dene.
@@ -27,7 +40,7 @@ Her testin ilk 1.700 satır çalışması kayda girer. Python, tek bir test 26.0
 
 | Seviye | Kod görevi | Test sayısı | Pilot ipuçları |
 | --- | --- | ---: | --- |
-| Kolay | Sarı satırları tamamla | 12 | Sınırsız |
+| Kolay | Sarı satırları tamamla | 9–12 | Sınırsız |
 | Orta | Döngüleri ve komşu kontrollerini yaz | 16 | Uçuş başına 2 |
 | Zor | Çözümü sıfırdan yaz ve girdiyi koru | 20 | Yok |
 

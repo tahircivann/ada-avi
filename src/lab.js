@@ -130,8 +130,44 @@ const allDrafts=allLessons.map((rows,i)=>rows.map((t,j)=>storage(keyFor('code'+j
 const allWins=allLessons.map((rows,i)=>rows.map((t,j)=>storage(keyFor('won'+j,i))==='1'));
 let lessons=allLessons[rank],drafts=allDrafts[rank],wins=allWins[rank];
 let task=0,previousGame=null,labEvent=null,activeFile=0,labGrid,caseList=[],checks=[],pythonWorker=null,workerURL='',busy=false,runNo=0,runTimer,traceIndex=-1,traceTimer,traceCase=0,errorLine=0,traceLine=0,record=[],issue=null;
-const goal=()=>lessons[task];
-const codeView=()=>activeFile?goal().helper:drafts[task];
+// Kolay seviyenin ilk görevi adımlara ayrılır. Geçilen adımın kodu sonraki adımların hazir.py dosyasına girer.
+const pathDrafts=pathSteps.map((s,i)=>storage('yol-kod'+i,s.starter)),pathDone=pathSteps.map((_,i)=>storage('yol-gecen'+i));
+let part=Math.max(0,pathDone.findIndex(x=>!x)),pathGoal=makePathGoal();
+if(pathDone.every(Boolean))part=pathSteps.length-1,pathGoal=makePathGoal();
+function makePathGoal(){
+ const s=pathSteps[part];
+ const parts=s.uses.map(i=>'# Adım '+(i+1)+' · '+(pathDone[i]?'senin kodun':'örnek çözüm')+'\n'+(pathDone[i]||pathSteps[i].solution).trim());
+ return {...originalLessons[0],prompt:'Sarı satırları doldur',desc:'Çalıştır’a bas ve Piko’nun ne yaptığını izle.',...s,helper:[...parts,s.driver].filter(Boolean).join('\n\n')};
+}
+const onPath=()=>rank===0&&task===0,lastPart=()=>part===pathSteps.length-1;
+const countsGroups=()=>!onPath()||lastPart();
+const hasNext=()=>onPath()&&!lastPart()||task<lessons.length-1;
+const nextLabel=()=>onPath()&&!lastPart()?'Sonraki adım':'Sonraki görev';
+const goForward=()=>onPath()&&!lastPart()?openPart(part+1):initLesson(task+1);
+function openPart(i){part=i;initLesson(0)}
+const draft=()=>onPath()?pathDrafts[part]:drafts[task];
+function saveDraft(text){
+ if(onPath()){pathDrafts[part]=text;return storeLab('yol-kod'+part,text)}
+ drafts[task]=text;return storeLab(keyFor('code'+task),text);
+}
+function saveWin(){
+ if(onPath()){
+  pathDone[part]=draft();storeLab('yol-gecen'+part,draft());
+  if(!pathDone.every(Boolean))return;
+ }
+ wins[task]=true;storeLab(keyFor('won'+task),'1');
+}
+function drawPath(){
+ $('path').hidden=!onPath();if(!onPath())return;
+ $('path').innerHTML=pathSteps.map((s,i)=>'<button class="'+(pathDone[i]?'done':'')+'" id="part'+i+'" title="'+s.title+'" aria-label="Adım '+(i+1)+' · '+s.title+(pathDone[i]?' · Tamamlandı':'')+'" aria-pressed="'+(i===part)+'"><b>'+(i+1)+'</b>'+(i===part?'<span>'+s.label+'</span>':'')+'</button>').join('')+(pathDone[5]?'<button id="classic">Klasik</button>':'');
+ pathSteps.forEach((_,i)=>bind('part'+i,()=>{if(i!==part||labGrid!==goal().map)openPart(i)}));
+ if($('classic'))bind('classic',showClassic);
+}
+function showClassic(){
+ haltTrace();modal('Aynı kod, klasik hâli','<p>Kaynaklarda ve mülakatlarda çoğunlukla bu kısa sürümü görürsün. Fonksiyonların içi <b>tara</b> içine taşınmış, adlar kısalmış.</p><div class="pair classic"><div><h3>Senin parçaların</h3><div class="block">'+(pathDone[4]||pathSteps[4].solution).trim().split('\n').map(formatLine).join('\n')+'</div></div><div><h3>Klasik</h3><div class="block">'+bfsCode.split('\n').map(formatLine).join('\n')+'</div></div></div><ul><li><code>q</code> senin <code>bekleyenler</code> sıran.</li><li><code>x, y</code> sıradaki kare, <code>a, b</code> komşusu.</li><li>Dört çift <code>komsular</code>, iki <code>if</code> <code>kara_mi</code>, <code>= \'0\'</code> ise <code>isaretle</code> fonksiyonunun içi.</li></ul>');
+}
+const goal=()=>onPath()?pathGoal:lessons[task];
+const codeView=()=>activeFile?goal().helper:draft();
 const labCase=()=>caseList[traceCase];
 function setBoard(g,theme=task){
  const wasMatrix=matrix&&grid.length>0&&grid[0]?.length>0;
@@ -177,8 +213,9 @@ function toggleLab(on){
 function initLesson(i,custom=null){
  dial.close();cancelRun();haltTrace();
  task=i;checks=[];issue=null;traceIndex=-1;traceLine=errorLine=0;traceCase=0;traceError=-1;setTraceUi(false);
+ if(onPath())pathGoal=makePathGoal();
  const t=goal();if(custom===t.map)custom=null;labGrid=custom||t.map;
- caseList=[[custom?'Çizdiğin harita':t.name,labGrid],...examples,...extraTests.slice(0,4*rank)].map(([name,map])=>({name,grid:map,expected:generate(map).count}));
+ caseList=onPath()&&!lastPart()?[[custom?'Çizdiğin harita':t.mapName,labGrid],...t.cases].map(([name,map])=>({name,grid:map,expected:t.expect(map)})):[[custom?'Çizdiğin harita':t.name,labGrid],...examples,...extraTests.slice(0,4*rank)].map(([name,map])=>({name,grid:map,expected:generate(map).count}));
  $('level').textContent='0'+(i+1);
  $('levelname').textContent=custom?'Özel harita':t.name;
  $('unitTitle').textContent=t.unit;$('visitTitle').textContent='İşaretli';
@@ -190,7 +227,7 @@ function instruction(){
  delete $('deck').dataset.verdict;
  $('tracebar').hidden=true;$('missions').hidden=false;
  $('compactLine')?.remove();$('answers').replaceChildren();
- $('topic').textContent='Kod görevi '+(task+1)+' / 4 · '+goal().type;
+ $('topic').textContent=(onPath()?'Adım '+(part+1)+' / '+pathSteps.length:'Kod görevi '+(task+1)+' / 4')+' · '+goal().type;drawPath();
  $('heading').textContent=goal().title;$('desc').innerHTML=goal().detail;
  $('missions').innerHTML=lessons.map((t,i)=>'<button class="lesson '+(wins[i]?'won':'')+'" id="lesson'+i+'" aria-pressed="'+(i===task)+'"><small>'+(wins[i]?icon('ok'):i+1)+'</small>'+t.short+'</button>').join('')+'<div class="grow"></div><button id="real" title="Gerçek hayat örnekleri" aria-label="Gerçek hayat örnekleri">'+icon('globe')+'Gerçek hayat</button><button id="codeJump" aria-label="Editöre git">'+icon('code')+' Yaz</button>';
  lessons.forEach((t,i)=>bind('lesson'+i,()=>{if(task!==i||labGrid!==goal().map)initLesson(i)}));bind('real',realCases);
@@ -201,7 +238,7 @@ function realCases(){
  lessons.forEach((t,i)=>bind('to'+i,()=>i===task?dial.close():initLesson(i)));
 }
 function labHelp(){
- haltTrace();modal('Kod atölyesi',`<p>İlk görevde <b>cozum.py</b> dosyasındaki üç noktaları değiştir. Sarı alana tıklayarak üç noktayı seçebilir, Tab ile girinti ekleyebilirsin.</p>
+ haltTrace();modal('Kod atölyesi',`<p>Kolay seviyenin ilk görevinde <b>tara</b> fonksiyonunu altı küçük adımda sen kurarsın. Geçtiğin adımın kodu sonraki adımda <b>hazir.py</b> içine girer. Üstteki numaralarla adımlar arasında gez. Sarı alana tıklayarak üç noktayı seçebilir, Tab ile girinti ekleyebilirsin.</p>
  <h3>Zorluk seviyesi</h3><p>Üst menüdeki seviye düğmesiyle zorluğu değiştirebilirsin. Kolay seviyede sarı satırları tamamla. Orta seviyede döngüleri yaz. Zor seviyede baştan çöz ve fonksiyon bittiğinde girdinin değişmediğinden emin ol. Her seviyede ayrı bir kod taslağın var.</p>
  <h3>Satır satır ilerle</h3><p><b>Adım adım</b> ile Python’u çalıştır ve kendi kodunun ilk çalışan satırında dur. → ve ← tuşlarıyla kayıtta ilerle ya da geri git. Değişime git, konumun, işaretin veya sayacın değiştiği bir sonraki adıma atlar. Kendi satırıma git ile hazır yardımcıyı atla. Düzenle ile koduna dön. Bir grubu iki kere sayarsan ve sayaç izlenebiliyorsa sonuçta Çift sayımı bul düğmesi açılır.</p>
  <h3>Kodunu çalıştır</h3><p><b>Çalıştır</b> ile Piko, kodunun gezdiği karelerde ilerler. Kod bir komşuya bakınca o yöne eğilir. Üstündeki balon deniz, kara, işaret, sınır ve hatayı gösterir. Hazır fonksiyon ilk adada satır satır, sonrakilerde hızlı oynar. 1× düğmesiyle hızı değiştir, <b>Duraklat</b> ile dur. </p><p>Çalıştır veya Ctrl/⌘ + Enter ile Python kodunu test et. İlk test ekrandaki harita, diğerleri boş matris, çapraz temas ve benzeri sınır durumları. Her test yeni bir listeyle başlar. <b>hazir.py</b> görevde sana verilen yardımcı koddur.</p>
@@ -260,8 +297,7 @@ editor.onclick=()=>{
 };
 editor.oninput=()=>{
  if(activeFile||editor.readOnly)return;
- drafts[task]=editor.value;
- const saved=storeLab(keyFor('code'+task),editor.value);
+ const saved=saveDraft(editor.value);
  if(traceCase||traceIndex>=0)closeTrace();
  if(checks.length||issue){labEvent=data.events[0];displaySnapshot();instruction()}
  checks=[];issue=null;errorLine=traceLine=0;initialResult();paint();
@@ -289,8 +325,8 @@ editor.onkeydown=e=>{
  }
 };
 function starterReset(){
- haltTrace();modal('Başlangıç koduna dönülsün mü?','<p>Bu görevde yazdığın kod silinecek. Diğer görevlerdeki kodların korunur.</p><div class="choices"><button id="keep">Vazgeç</button><button id="startOver">Başlangıca dön</button></div>');
- bind('keep',()=>dial.close());bind('startOver',()=>{drafts[task]=goal().starter;storeLab(keyFor('code'+task),drafts[task]);initLesson(task,labGrid);nextBlank()});
+ haltTrace();modal('Başlangıç koduna dönülsün mü?','<p>Burada yazdığın kod silinecek. Diğer adım ve görevlerdeki kodların korunur.</p><div class="choices"><button id="keep">Vazgeç</button><button id="startOver">Başlangıca dön</button></div>');
+ bind('keep',()=>dial.close());bind('startOver',()=>{saveDraft(goal().starter);initLesson(task,labGrid);nextBlank()});
 }
 function offerHelp(solution=false){
  haltTrace();const t=goal();
@@ -347,7 +383,7 @@ async function execute(intent="all",selected=0){
     $('runtime').textContent='Python '+version;
     $('results').innerHTML='<strong>Testler çalışıyor…</strong>';
     clearTimeout(runTimer);runTimer=setTimeout(()=>failRun('Süre doldu. while döngüsü her adımda bir hücre çıkarıyor mu? Ziyaretleri kontrol et.'),6500);
-    pythonWorker.postMessage({code:drafts[task],helper:goal().helper,task,protect:rank===2,cases:indices.map(i=>caseList[i])});return;
+    pythonWorker.postMessage({code:draft(),helper:goal().helper,task,protect:rank===2,cases:indices.map(i=>caseList[i])});return;
    }
    if(kind==='error'){failRun(message);return}
    if(kind!=='result')return;
@@ -362,6 +398,7 @@ async function execute(intent="all",selected=0){
 }
 function explainError(err){
  if(!err)return '';
+ if(/ellipsis/i.test(err.msg))return 'Henüz doldurmadığın bir ... var. Sarı yere kodunu yaz.';
  const known={IndentationError:'Girintiyi kontrol et. Her blokta dört boşluk kullan.',TabError:'Tab ve boşlukları karıştırma.',SyntaxError:'İki nokta, tırnak ve parantezleri kontrol et.',IndexError:'Hücreye erişmeden önce satır ve sütun sınırlarını kontrol et.',NameError:'Tanımlanmamış bir isim kullandın.',RecursionError:'Çağrı sınırı aşıldı. Hücreyi önce işaretle veya döngü kullan.',TimeoutError:'Döngü bitmiyor olabilir. Eklediğin konumları işaretle.',TypeError:'Değerin türü bu işleme uygun değil.',AttributeError:'Nesnenin türü ile kullandığın metot uyuşmuyor.'};
  return (known[err.name]?known[err.name]+' ':'')+esc(String(err.msg));
 }
@@ -371,6 +408,7 @@ function diagnosis(i){
  if(t.ok)return 'Beklenen '+a.expected+' · Kodun '+esc(t.result)+' döndürdü.';
  if(t.result==='None')return 'Fonksiyon bir sonuç döndürmedi. return satırını kontrol et.';
  if(t.result==='0'&&a.expected>0)return 'Sonuç 0 oldu. Her yeni grup için sayacı bir kez artır ve son değerini döndür.';
+ if(!countsGroups())return Number(t.result)>a.expected?goal().more:goal().less;
  if(Number(t.result)>a.expected)return 'Fazladan grup saydın. Bağlı hücrelerin hepsini aynı aramada işaretledin mi?';
  if(a.name==='Çapraz temas')return 'Köşeden temas eden hücreleri ayır. Yalnızca dört yön geçerli.';
  if(t.result===String(a.expected))return 'Sonucun sayısal değeri doğru. Python int türünde bir sayı döndür.';
@@ -384,8 +422,8 @@ function showResult(award=true,celebration=true){
  const replay=checks[0]?.steps.length;
  let title,body;
  if(pass){
-  title='Tüm testler geçti!';body='Haritada '+checks[0].result+' ayrı grup buldun. Kodunu adım adım izleyebilirsin.';
-  if(award){wins[task]=true;storeLab(keyFor('won'+task),'1');if(celebration)celebrate(true)}instruction();
+  title='Tüm testler geçti!';body=onPath()?goal().done:'Haritada '+checks[0].result+' ayrı grup buldun. Kodunu adım adım izleyebilirsin.';
+  if(award){saveWin();if(celebration)celebrate(true)}instruction();
  }else if(bad){
   title=(bad.line?'Satır '+bad.line+' · ':'')+esc(bad.name);
   body=(idx>=0?esc(caseList[idx].name)+' · ':'')+explainError(bad);
@@ -394,16 +432,16 @@ function showResult(award=true,celebration=true){
   const c=caseList[idx];title=esc(c.name)+' · Beklenen '+c.expected+', dönen '+esc(checks[idx].result);
   body=diagnosis(idx);
  }
- if(!pass&&!bad&&task===0&&rank===0){
+ if(!pass&&!bad&&onPath()&&lastPart()){
   if(checks[3]?.ok&&!checks[7]?.ok)body='Sayaç artıyor ama aynı adayı birden çok kez sayıyorsun. Sayaçtan sonra tara(grid, r, c) çağrılıyor mu?';
-  else if(!checks[3]?.ok&&drafts[task].includes('...'))body='Yeni bir kara bulduğunda ada sayacını bir artır.';
+  else if(!checks[3]?.ok&&draft().includes('...'))body='Yeni bir kara bulduğunda ada sayacını bir artır.';
  }
  terminal(false);
- $('results').innerHTML='<strong class="'+(pass?'good':'bad')+'">'+title+'</strong><p>'+body+'</p>'+(errorLine?'<button id="fixLine">Satıra git</button>':'')+(idx>=0?'<button id="analyze">Hatayı incele</button>':'')+(replay?'<button id="replay">'+icon('play')+'Kodumu izle</button>':'')+(pass&&task<lessons.length-1?'<button id="nextLesson">Sonraki görev '+icon('next')+'</button>':'');
+ $('results').innerHTML='<strong class="'+(pass?'good':'bad')+'">'+title+'</strong><p>'+body+'</p>'+(errorLine?'<button id="fixLine">Satıra git</button>':'')+(idx>=0?'<button id="analyze">Hatayı incele</button>':'')+(replay?'<button id="replay">'+icon('play')+'Kodumu izle</button>':'')+(pass&&hasNext()?'<button id="nextLesson">'+nextLabel()+' '+icon('next')+'</button>':'');
  if($('fixLine'))bind('fixLine',()=>{file(0);const e=editor.value.split('\n'),off=e.slice(0,errorLine-1).join('\n').length+(errorLine>1?1:0);editor.focus();editor.setSelectionRange(off,off+(e[errorLine-1]||'').length);toLine(errorLine)});
  if($('analyze'))bind('analyze',()=>openCase(idx));
  if($('replay'))bind('replay',()=>openTrace(idx>=0&&checks[idx]?.steps.length?idx:0));
- if($('nextLesson'))bind('nextLesson',()=>initLesson(task+1));
+ if($('nextLesson'))bind('nextLesson',goForward);
  renderEndState();
  if(bad&&!checks[idx]?.steps?.length){
   labEvent={...data.events[0],say:{kind:'bad',text:bad.name+(bad.line?' · Satır '+bad.line:'')}};displaySnapshot();
@@ -411,7 +449,7 @@ function showResult(award=true,celebration=true){
  $('deck').dataset.verdict=pass?'right':'wrong';
  $('topic').textContent=goal().name+' · '+ok+' / '+caseList.length+' test geçti';
  $('heading').innerHTML=title;
- $('desc').innerHTML=pass?'Yeni bir görev seçebilir veya <b>Adım adım</b> ile kendi çözümünü inceleyebilirsin.':body.slice(0,200);
+ $('desc').innerHTML=pass?onPath()?goal().done:'Yeni bir görev seçebilir veya <b>Adım adım</b> ile kendi çözümünü inceleyebilirsin.':body.slice(0,200);
  $('console').scrollTop=0;
 }
 function renderEndState(){
@@ -423,7 +461,7 @@ function renderEndState(){
   let prev=0;
   const roots=[];
   for(const [, ,cell,,num] of frames){
-   if(num>prev&&cell>=0&&data.base[cell]==='1'&&!roots.includes(cell))roots.push(cell);
+   if(countsGroups()&&num>prev&&cell>=0&&data.base[cell]==='1'&&!roots.includes(cell))roots.push(cell);
    prev=num;
   }
   labEvent={focus:-1,current:-1,roots,q,seen,count,patch,order:seen.filter(p=>!q.includes(p)),type:'run'};
@@ -447,7 +485,7 @@ let repeatedAt=-1,repeatedFrom=-1;
 function findRecount(){
  repeatedAt=-1;repeatedFrom=-1;
  const result=checks[traceCase];
- if(result.ok||result.error||!data.n||Number(result.result)<=labCase().expected)return;
+ if(!countsGroups()||result.ok||result.error||!data.n||Number(result.result)<=labCase().expected)return;
  const owner=new Map(),{n,m,base}=data;
  for(let s=0;s<base.length;s++){
   if(owner.has(s)||base[s]!=='1')continue;
@@ -524,11 +562,12 @@ function openTrace(i,style='live'){
  const c=caseList[i],rows=checks[i].steps;
  if(grid!==c.grid)setBoard(c.grid);
  const flags=[];
+ const learned=new Set();
  let prev=0,robot=data.base.length?0:-1;
- record=rows.map(([f,l,cur,pos,count,q,seen,locals,changes,qname,patch,outLen,thrown,probe,outside],idx)=>{
-  const src=(f?goal().helper:drafts[task]).split('\n')[l-1]?.trim()||'';
-  if(count>prev&&cur>=0&&data.base[cur]==='1'&&!flags.includes(cur))flags.push(cur);
-  prev=count;
+ record=rows.map(([f,l,cur,pos,count,q,seen,locals,changes,qname,patch,outLen,thrown,probe,outside,fn,ret],idx)=>{
+  const src=(f?goal().helper:draft()).split('\n')[l-1]?.trim()||'';
+  if(countsGroups()&&count>prev&&cur>=0&&data.base[cur]==='1'&&!flags.includes(cur))flags.push(cur);
+  const grew=count>prev,moved=cur>=0&&cur!==robot;prev=count;
   const before=rows[idx-1]?.[6]||[],added=seen.filter(x=>!before.includes(x));
   // Satır komşu değişkenlerini kullanıyorsa Piko o yöne eğilir. Diğer adımlarda son bilinen karesinde kalır.
   const uses=p=>p&&(src.match(/[A-Za-z_]\w*/g)||[]).some(w=>w===p[0]||w===p[1]);
@@ -536,7 +575,10 @@ function openTrace(i,style='live'){
   const look=uses(probe)?probe:cur<0?outside:null,cell=look===probe?pos:-1;
   const peek=look&&data.n&&cell!==robot?{names:look.slice(0,2),r:look[2],c:look[3],cell}:null;
   const touch=added[0]??(peek&&cell>=0?cell:cur);
-  return {file:f,line:l,current:cur,focus:touch,count,q,seen,locals,changes,roots:flags.slice(),order:seen.filter(x=>!q.includes(x)),type:'run',src,qname,patch,outLen,thrown,added,robot,peek};
+  // Hazır bir fonksiyon ilk kez satır satır oynar. Sonraki çağrılarında yalnızca haritayı değiştiren adımlar görünür.
+  const brief=!!f&&!added.length&&!thrown&&(learned.has(fn)||fn==='ada_say'&&count>0&&!moved&&!grew);
+  if(f&&ret)learned.add(fn);
+  return {brief,file:f,line:l,current:cur,focus:touch,count,q,seen,locals,changes,roots:flags.slice(),order:seen.filter(x=>!q.includes(x)),type:'run',src,qname,patch,outLen,thrown,added,robot,peek};
  });
  findRecount();
  const err=checks[i].error;
@@ -616,10 +658,10 @@ function slide(idx){
  $('deck').dataset.verdict=verdict;$('studio').classList.toggle('failedLine',errHere||problem);
  $('topic').textContent=labCase().name+' · '+(t.file?'hazir.py':'cozum.py')+' · Satır '+traceLine;
  $('heading').textContent=finished?endSummary(traceCase):t.src.slice(0,74);
- const full=diagnosis(traceCase),otherFail=checks.findIndex((c,i)=>c&&!c.ok&&i!==traceCase),goNext=allPassed()&&task<lessons.length-1;
+ const full=diagnosis(traceCase),otherFail=checks.findIndex((c,i)=>c&&!c.ok&&i!==traceCase),goNext=allPassed()&&hasNext();
  if(finished){
-  $('desc').innerHTML=(result.error?.name==='TimeoutError'?'İlk '+record.length+' adımı görüyorsun. ':result.cut?'Kayıt 1.700 satırla sınırlı. ':'')+(result.ok?otherFail>=0?'Bu harita doğru. Ama “'+esc(caseList[otherFail].name)+'” testi geçmedi.':'Bu test geçti. Tüm testleri inceleyebilir veya diğer göreve geçebilirsin.':full);
-  if(errHere)$('desc').innerHTML+=t.peek&&t.peek.cell<0?'. Kod '+spot(t.peek)+' konumuna bakıyordu. Bu konum haritanın dışında.':t.current>=0?'. Piko '+fmt(t.current)+' karesindeydi.':'';
+  $('desc').innerHTML=(result.error?.name==='TimeoutError'?'İlk '+record.length+' adımı görüyorsun. ':result.cut?'Kayıt 1.700 satırla sınırlı. ':'')+(result.ok?otherFail>=0?'Bu harita doğru. Ama “'+esc(caseList[otherFail].name)+'” testi geçmedi.':onPath()&&allPassed()?goal().done:'Bu test geçti. Tüm testleri inceleyebilir veya diğer göreve geçebilirsin.':full);
+  if(errHere)$('desc').innerHTML=$('desc').innerHTML.replace(/\.$/,'')+(t.peek&&t.peek.cell<0?'. Kod '+spot(t.peek)+' konumuna bakıyordu. Bu konum haritanın dışında.':t.current>=0?'. Piko '+fmt(t.current)+' karesindeydi.':'.');
   if(!result.error&&/^-?\d{1,5}$/.test(result.result))$('islands').textContent=result.result;
  }else if(problem){
   $('heading').textContent='Aynı grup tekrar sayıldı · '+previous.count+' → '+t.count;
@@ -633,7 +675,7 @@ function slide(idx){
  $('tracePrev').disabled=traceIndex===0;$('traceNext').disabled=finished;
  $('tracePlay').disabled=record.length===1;
  const firstMark=record.findIndex(t=>t.added.length>0);
- const jumpLabel=!finished?'Değişime git':repeatedAt>=0?'Çift sayımı bul':result.ok&&otherFail>=0?'Hatalı testi izle':goNext?'Sonraki görev':firstMark>=0?'İlk işarete git':'Testleri gör';
+ const jumpLabel=!finished?'Değişime git':repeatedAt>=0?'Çift sayımı bul':result.ok&&otherFail>=0?'Hatalı testi izle':goNext?nextLabel():firstMark>=0?'İlk işarete git':'Testleri gör';
  $('jumpChange').textContent=jumpLabel;
  $('jumpChange').classList.toggle('warn',finished&&repeatedAt>=0);
  $('jumpChange').onclick=()=>{
@@ -641,7 +683,7 @@ function slide(idx){
   if(!finished)slide(nextMeaningful());
   else if(repeatedAt>=0)slide(repeatedAt);
   else if(result.ok&&otherFail>=0)openTrace(otherFail);
-  else if(goNext)initLesson(task+1);
+  else if(goNext)goForward();
   else if(firstMark>=0)slide(firstMark);
   else suite();
  };
@@ -664,13 +706,11 @@ function nextMeaningful(){
 function pace(){
  const t=record[traceIndex],p=record[traceIndex-1]||t;
  const place=e=>e.robot+':'+(e.peek?spot(e.peek):'');
- return (t.count!==p.count||t.added.length||t.say?.kind==='out'?480:place(t)!==place(p)?360:t.say?.text!==p.say?.text?260:130)/traceSpeed*(t.count>1&&!goal().helper?.5:1);
+ return (t.count!==p.count||t.added.length||t.say?.kind==='out'?480:place(t)!==place(p)?360:t.say?.text!==p.say?.text?260:130)/traceSpeed*(t.count>1&&!t.file?.5:1);
 }
-// Hazır fonksiyonun ilk çağrısı satır satır oynar. Sonraki çağrılarda yalnızca işaretlenen kareler gösterilir.
 function nextPlayed(){
- const learned=record.findIndex((t,i)=>t.file&&i<record.length-1&&!record[i+1].file);
  let i=traceIndex+1;
- if(learned>=0&&traceIndex>=learned)while(i<record.length-1&&record[i].file&&!record[i].added.length&&!record[i].thrown)i++;
+ while(i<record.length-1&&record[i].brief)i++;
  return i;
 }
 function autoTrace(){
