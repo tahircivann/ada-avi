@@ -14,14 +14,14 @@ Piko ile 3B haritada birbirine bağlı kara gruplarını say. Bir hücreden yaln
 
 1. **Kolay** seviyesinde ilk sarı `...` işaretini seç ve sayacı bir artıran satırı yaz. İkinci boşluğu şimdilik olduğu gibi bırak.
 2. **Çalıştır** ile Piko'yu izle veya **Sonucu gör** ile kaydın sonuna git. Sayaç neden ada sayısından büyük çıktı?
-3. Aynı grup ikinci kez sayıldıysa **Çift sayımı bul** düğmesi seni sayacın yeniden arttığı adıma götürür. Bu özellik `ada` veya `count` sayacını ve izlenebilen hücre konumlarını kullanır.
+3. Aynı grup ikinci kez sayıldıysa **Çift sayımı bul** düğmesi seni sayacın yeniden arttığı adıma götürür. Bu özellik `return` ile döndürdüğün sayacı ve izlenebilen hücre konumlarını kullanır.
 4. **Düzenle** ile koduna dön. Bu kez bağlı karaları işaretle ve **Çalıştır** ile tüm testleri yeniden dene.
 
-**Çalıştır** kodunu test eder ve ekrandaki haritada satır satır oynatır. Piko kodunun gezdiği karelere gider, komşulara bakarken o yöne eğilir. Üstündeki balon denizi, karayı, işareti, harita dışı konumu ve hatayı gösterir. **1×** düğmesi hızı değiştirir.
+**Çalıştır** kodunu test eder ve ekrandaki haritada satır satır oynatır. Piko kodunun gezdiği karelere gider, komşulara bakarken o yöne eğilir. Üstündeki balon denizi, karayı, işareti, harita sınırını ve hatayı gösterir. Hazır fonksiyon ilk adada satır satır, sonrakilerde hızlı oynar. **1×** düğmesi hızı değiştirir.
 
 **Adım adım** Python kodunu çalıştırır ve kaydı kendi kodundaki ilk çalışan satırda durdurur. ← ve → ile satırları gez. **Değişime git** ile bir sonraki harita, sayaç veya kuyruk değişimini bul. **Kendi satırıma git** ile hazır fonksiyonun kalan adımlarını atla. **Çıktı** sekmesi bulunduğun adıma kadar yazdırdığın değerleri gösterir.
 
-Her testin ilk 1.700 satır çalışması kayda girer. Python, tek bir test 26.000 satır çalıştırdığında döngü kontrolü için durur. Özel değişken adlarıyla yazdığın kodun sonucunu da test edebilirsin. Harita, tanıdığı koordinatları, kuyrukları ve ziyaret işaretlerini gösterir.
+Her testin ilk 1.700 satır çalışması kayda girer. Python, tek bir test 26.000 satır çalıştırdığında döngü kontrolü için durur. Değişkenlerine istediğin adı verebilirsin. Harita sayacı, konumu, kuyruğu ve ziyaret kümesini koddaki kullanımlarından tanır. Tanıyamazsa kodun yine test edilir.
 
 ## Zorluk seviyeleri
 

@@ -1,4 +1,4 @@
-import json, sys, io, contextlib, collections, traceback
+import ast, json, sys, io, contextlib, collections, traceback
 
 class TextOut:
     def __init__(self):
@@ -20,7 +20,67 @@ def message(exc):
                 local_line = line
     return dict(name=type(exc).__name__, msg=str(getattr(exc,'msg',exc))[:280], line=local_line or line or 0, where='cozum.py' if local_line else file)
 
-def work_case(req, case, main, helper):
+HERE = (('x','y'),('r','c'),('i','j'),('row','col'),('satir','sutun'))
+NEAR = (('a','b'),('nr','nc'),('nx','ny'),('ni','nj'),('rr','cc'),('r2','c2'))
+QUEUES = ('q','stack','yigin','kuyruk','queue','todo')
+SEEN = ('seen','visited','gorulen','ziyaret')
+NO_ROLES = dict(here=HERE,near=NEAR,count=('ada','count'),queue=QUEUES,seen=SEEN)
+
+def find_roles(source, filename):
+    """Sayaç, konum, komşu, kuyruk ve ziyaret değişkenlerini adlarından değil, koddaki kullanımlarından bulur."""
+    tree=ast.parse(source)
+    name=lambda n: n.id if isinstance(n,ast.Name) else None
+    functions=[n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef)]
+    defined={f.name for f in functions}|{'tara'}
+    def body(node):
+        for child in ast.iter_child_nodes(node):
+            if not isinstance(child,(ast.FunctionDef,ast.Lambda)):
+                yield child
+                yield from body(child)
+    def duo(node):
+        if isinstance(node,(ast.Tuple,ast.List)) and len(node.elts)==2 and all(map(name,node.elts)):
+            return tuple(map(name,node.elts))
+    found={}
+    for f in functions:
+        popped,indexed,passed,looped,shifted=[],[],[],[],set()
+        count,queue,seen=[],[],[]
+        for n in body(f):
+            if isinstance(n,ast.Subscript) and isinstance(n.value,ast.Subscript) and name(n.slice) and name(n.value.slice):
+                indexed.append((name(n.value.slice),name(n.slice)))
+            elif isinstance(n,ast.For) and duo(n.target):
+                looped.append(duo(n.target))
+            elif isinstance(n,ast.Return) and name(n.value):
+                count.append(name(n.value))
+            elif isinstance(n,ast.Call):
+                if isinstance(n.func,ast.Attribute) and name(n.func.value):
+                    if n.func.attr in ('pop','popleft'):
+                        queue.append(name(n.func.value))
+                    if n.func.attr=='add':
+                        seen.append(name(n.func.value))
+                elif name(n.func) in defined and len(n.args)>=2 and name(n.args[-1]) and name(n.args[-2]):
+                    passed.append((name(n.args[-2]),name(n.args[-1])))
+            elif isinstance(n,ast.Assign) and len(n.targets)==1:
+                target,value=n.targets[0],n.value
+                pair=duo(target)
+                if pair and isinstance(value,ast.Call) and isinstance(value.func,ast.Attribute) and value.func.attr in ('pop','popleft'):
+                    popped.append(pair)
+                parts=zip(target.elts,value.elts) if pair and isinstance(value,ast.Tuple) and len(value.elts)==2 else [(target,value)]
+                for t,v in parts:
+                    if name(t) and isinstance(v,ast.BinOp) and name(t) not in {name(x) for x in ast.walk(v)}:
+                        shifted.add(name(t))
+        # grid[y][x] kullanan kodda satır y'dir. Sırayı indeksleme belirler.
+        popped=[p[::-1] if p[::-1] in indexed and p not in indexed else p for p in popped]
+        used=indexed+passed
+        near=[p for p in used if p not in popped and (p in looped or p[::-1] in looped or set(p)<=shifted)]
+        here=[p for p in popped+used if p not in near]
+        taken={x for p in here+near for x in p}
+        rest=lambda pairs:[p for p in pairs if not taken&set(p)]
+        merge=lambda own,default: tuple(dict.fromkeys([*own,*default]))
+        found[filename,f.name]=dict(here=merge(here,rest(HERE)),near=merge(near,rest(NEAR)),
+            count=merge(count,('ada','count')),queue=merge(queue,QUEUES),seen=merge(seen,SEEN))
+    return found
+
+def work_case(req, case, main, helper, roles):
     env = {'__name__':'__main__'}
     output = TextOut()
     original = case['grid']
@@ -29,6 +89,7 @@ def work_case(req, case, main, helper):
     cols = len(grid[0]) if rows else 0
     steps, counts, pending = [], [], {}
     calls = set()
+    places = {}
     budget = 0
     previous = None
     def index(r,c):
@@ -44,6 +105,7 @@ def work_case(req, case, main, helper):
             truncated = True
             return
         loc = frame.f_locals
+        names=roles.get((frame.f_code.co_filename,frame.f_code.co_name),NO_ROLES)
         state = loc.get('grid',grid)
         if type(state)!=list or len(state)!=rows:
             state = grid
@@ -58,36 +120,42 @@ def work_case(req, case, main, helper):
                     patch[idx] = repr(value)[:15] if type(value) in (str,int,bool,float,type(None)) else type(value).__name__[:15]
                     if original[r][c]=='1':
                         mark.append(idx)
-        for key in ('seen','visited','gorulen','ziyaret'):
+        for key in names['seen']:
             s = loc.get(key)
             if type(s)==set and len(s)<=100:
                 mark = sorted(set(mark).union(p for p in map(pair,s) if p>=0 and original[p//cols][p%cols]=='1'))
         q, qname = [], ''
-        for key in ('q','stack','yigin','kuyruk','queue','todo'):
+        for key in names['queue']:
             a = loc.get(key)
             if type(a) in (list,collections.deque) and len(a)<=65:
                 q = [p for p in map(pair,a) if p>=0]
                 qname = key
                 break
-        count=loc.get('ada',loc.get('count',counts[-1] if counts else 0))
-        if type(count)!=int or abs(count)>100000:
-            count=counts[-1] if counts else 0
+        count=next((loc[k] for k in names['count'] if type(loc.get(k))==int and abs(loc[k])<=100000),counts[-1] if counts else 0)
         if not counts or count!=counts[-1]:
             counts.append(count)
-        def coords(names):
-            for a,b in names:
-                r,c=loc.get(a),loc.get(b)
-                if type(r) is int and type(c) is int and max(abs(r),abs(c))<1000:
-                    yield a,b,r,c
-        # Robotun durduğu kare. Harita dışına çıkan ilk çift ayrıca bildirilir.
+        def value(pair):
+            r,c=loc.get(pair[0]),loc.get(pair[1])
+            return (r,c) if type(r) is int and type(c) is int and max(abs(r),abs(c))<1000 else None
+        # Robot, değeri en son değişen konum çiftini izler. Harita dışındaysa çift ayrıca bildirilir.
+        old,active=places.get(id(frame),({},None))
+        now={p:value(p) for p in names['here']}
+        fresh=[p for p in names['here'] if now[p] and now[p]!=old.get(p)]
+        if fresh:
+            active=fresh[0]
+        if active and not now[active]:
+            active=None
+        if event=='return':
+            places.pop(id(frame),None)
+        else:
+            places[id(frame)]=(now,active)
         current,outside=-1,None
-        for a,b,r,c in coords((('x','y'),('r','c'),('i','j'),('row','col'),('satir','sutun'))):
-            current=index(r,c)
-            if current>=0:
-                break
-            outside=outside or [a,b,r,c]
+        if active:
+            current=index(*now[active])
+            if current<0:
+                outside=[*active,*now[active]]
         # Kodun baktığı komşu kare. Harita dışında da olabilir.
-        probe=next((list(t) for t in coords((('a','b'),('nr','nc'),('nx','ny'),('ni','nj'),('rr','cc'),('r2','c2')))),None)
+        probe=next(([*p,*value(p)] for p in names['near'] if value(p)),None)
         pos=index(probe[2],probe[3]) if probe else -1
         file=int(frame.f_code.co_filename=='hazir.py')
         key = (file,current,outside,count,q,mark,patch,len(output.text))
@@ -161,9 +229,10 @@ def grade(s):
         helper=compile(req['helper'],'hazir.py','exec')
     except BaseException as e:
         return json.dumps(dict(syntax=message(e)))
+    roles={**find_roles(req['helper'],'hazir.py'),**find_roles(req['code'],'cozum.py')}
     checks=[]
     for case in req['cases']:
-        test=work_case(req,case,main,helper)
+        test=work_case(req,case,main,helper,roles)
         checks.append(test)
         if test['error'] and test['error']['name'] in ('TimeoutError','MemoryError','RecursionError','SystemExit'):
             break

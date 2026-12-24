@@ -344,6 +344,7 @@
 #robotSay.water{background:#1257b8}
 #robotSay.land{background:#3b7420}
 #robotSay.good{background:#00715f}
+#robotSay.edge{background:#46596a}
 #robotSay.out{background:#a34a00}
 #robotSay.bad{background:#b3261e}
 #tracebar #traceSpeed{background:#f0f3f5;min-width:40px;padding-inline:6px;font-size:13px}

@@ -204,9 +204,9 @@ function labHelp(){
  haltTrace();modal('Kod atölyesi',`<p>İlk görevde <b>cozum.py</b> dosyasındaki üç noktaları değiştir. Sarı alana tıklayarak üç noktayı seçebilir, Tab ile girinti ekleyebilirsin.</p>
  <h3>Zorluk seviyesi</h3><p>Üst menüdeki seviye düğmesiyle zorluğu değiştirebilirsin. Kolay seviyede sarı satırları tamamla. Orta seviyede döngüleri yaz. Zor seviyede baştan çöz ve fonksiyon bittiğinde girdinin değişmediğinden emin ol. Her seviyede ayrı bir kod taslağın var.</p>
  <h3>Satır satır ilerle</h3><p><b>Adım adım</b> ile Python’u çalıştır ve kendi kodunun ilk çalışan satırında dur. → ve ← tuşlarıyla kayıtta ilerle ya da geri git. Değişime git, konumun, işaretin veya sayacın değiştiği bir sonraki adıma atlar. Kendi satırıma git ile hazır yardımcıyı atla. Düzenle ile koduna dön. Bir grubu iki kere sayarsan ve sayaç izlenebiliyorsa sonuçta Çift sayımı bul düğmesi açılır.</p>
- <h3>Kodunu çalıştır</h3><p><b>Çalıştır</b> ile Piko, kodunun gezdiği karelerde ilerler. Kod bir komşuya bakınca o yöne eğilir. Üstündeki balon deniz, kara, işaret, harita dışı konum ve hatayı gösterir. 1× düğmesiyle hızı değiştir, <b>Duraklat</b> ile dur. </p><p>Çalıştır veya Ctrl/⌘ + Enter ile Python kodunu test et. İlk test ekrandaki harita, diğerleri boş matris, çapraz temas ve benzeri sınır durumları. Her test yeni bir listeyle başlar. <b>hazir.py</b> görevde sana verilen yardımcı koddur.</p>
+ <h3>Kodunu çalıştır</h3><p><b>Çalıştır</b> ile Piko, kodunun gezdiği karelerde ilerler. Kod bir komşuya bakınca o yöne eğilir. Üstündeki balon deniz, kara, işaret, sınır ve hatayı gösterir. Hazır fonksiyon ilk adada satır satır, sonrakilerde hızlı oynar. 1× düğmesiyle hızı değiştir, <b>Duraklat</b> ile dur. </p><p>Çalıştır veya Ctrl/⌘ + Enter ile Python kodunu test et. İlk test ekrandaki harita, diğerleri boş matris, çapraz temas ve benzeri sınır durumları. Her test yeni bir listeyle başlar. <b>hazir.py</b> görevde sana verilen yardımcı koddur.</p>
  <h3>Hatayı bul</h3><p>Test sonuçlarına tıklayıp ilgili haritayı incele. <b>Kodumu izle</b> ile çalıştırdığın satırlar arasında gez. Adım düğmesi tek tek ilerletir.</p>
- <p class="callout">Python 3.12 bu dosyanın içinde çalışır. Kısa denemeler için süre sınırı var. Harita, grid üzerinde yapılan işaretlemeleri ve seen veya visited gibi koordinat kümelerini gösterir. Kodun farklı adlar kullanıyorsa test sonucu yine hesaplanır.</p>
+ <p class="callout">Python 3.12 bu dosyanın içinde çalışır. Kısa denemeler için süre sınırı var. Değişkenlerine istediğin adı verebilirsin. Piko sayacı return satırından, konumu grid[r][c] gibi kullanımlardan tanır. Tanıyamazsa test sonucu yine hesaplanır.</p>
  <button class="primary" id="showReal">Gerçek hayat örneklerini gör</button>`);bind('showReal',realCases);
 }
 function formatLine(line){
@@ -534,7 +534,7 @@ function openTrace(i,style='live'){
   const uses=p=>p&&(src.match(/[A-Za-z_]\w*/g)||[]).some(w=>w===p[0]||w===p[1]);
   if(cur>=0)robot=cur;
   const look=uses(probe)?probe:cur<0?outside:null,cell=look===probe?pos:-1;
-  const peek=look&&data.n&&cell!==robot?{r:look[2],c:look[3],cell}:null;
+  const peek=look&&data.n&&cell!==robot?{names:look.slice(0,2),r:look[2],c:look[3],cell}:null;
   const touch=added[0]??(peek&&cell>=0?cell:cur);
   return {file:f,line:l,current:cur,focus:touch,count,q,seen,locals,changes,roots:flags.slice(),order:seen.filter(x=>!q.includes(x)),type:'run',src,qname,patch,outLen,thrown,added,robot,peek};
  });
@@ -582,6 +582,8 @@ function snapshotDetail(t,previous){
  return {comment,vars};
 }
 const spot=t=>'('+t.r+', '+t.c+')';
+// Satır grid[a][b] değerini koşulsuz okuyorsa eksi indeks hata vermez, listenin sonundan okur.
+const wrapsAround=({peek,src})=>peek&&peek.cell<0&&Math.min(peek.r,peek.c)<0&&!/\b(and|or|else)\b/.test(src)&&new RegExp('\\[\\s*'+peek.names[0]+'\\s*\\]\\s*\\[\\s*'+peek.names[1]+'\\s*\\]').test(src);
 function robotSays(t,previous,finished,problem){
  const result=checks[traceCase],terms=goal().terms;
  if(finished&&result.error)return {kind:'bad',text:result.error.name+(result.error.line?' · Satır '+result.error.line:'')};
@@ -589,7 +591,7 @@ function robotSays(t,previous,finished,problem){
  if(problem)return {kind:'bad',text:'Tekrar sayıldı'};
  if(t.count>(previous?.count||0))return {kind:'good',text:goal().unit+' '+t.count};
  if(t.added.length)return {kind:'good',text:'İşaretlendi'};
- if(t.peek&&t.peek.cell<0)return {kind:'out',text:'Harita dışı '+spot(t.peek)};
+ if(t.peek&&t.peek.cell<0)return wrapsAround(t)?{kind:'out',text:'Eksi indeks '+spot(t.peek)}:{kind:'edge',text:'Sınır '+spot(t.peek)};
  const cell=t.peek?t.peek.cell:t.current;
  if(cell<0)return null;
  if(t.seen.includes(cell))return {kind:'good',text:'İşaretli'};
@@ -606,7 +608,8 @@ function slide(idx){
  file(t.file,true);toLine(traceLine);displaySnapshot();
  let {comment,vars}=snapshotDetail(t,previous);
  if(/^(if|elif|while) /.test(t.src)){
-  if(t.say?.kind==='out')comment=spot(t.peek)+' haritanın dışında.';
+  if(t.say?.kind==='out')comment='Python '+spot(t.peek)+' için listenin sonundan okur. Önce sınırı kontrol et.';
+  else if(t.say?.kind==='edge')comment=spot(t.peek)+' haritanın dışında kalıyor.';
   else if(t.say?.kind==='water')comment=fmt(t.peek?t.peek.cell:t.current)+' '+goal().terms[0].toLocaleLowerCase('tr')+'. Bu karenin değeri 0.';
  }
  const verdict=finished?(result.ok?'right':'wrong'):problem?'wrong':'';
@@ -661,13 +664,20 @@ function nextMeaningful(){
 function pace(){
  const t=record[traceIndex],p=record[traceIndex-1]||t;
  const place=e=>e.robot+':'+(e.peek?spot(e.peek):'');
- return (t.count!==p.count||t.added.length||t.peek?.cell===-1?480:place(t)!==place(p)?360:t.say?.text!==p.say?.text?260:130)/traceSpeed;
+ return (t.count!==p.count||t.added.length||t.say?.kind==='out'?480:place(t)!==place(p)?360:t.say?.text!==p.say?.text?260:130)/traceSpeed*(t.count>1&&!goal().helper?.5:1);
+}
+// Hazır fonksiyonun ilk çağrısı satır satır oynar. Sonraki çağrılarda yalnızca işaretlenen kareler gösterilir.
+function nextPlayed(){
+ const learned=record.findIndex((t,i)=>t.file&&i<record.length-1&&!record[i+1].file);
+ let i=traceIndex+1;
+ if(learned>=0&&traceIndex>=learned)while(i<record.length-1&&record[i].file&&!record[i].added.length&&!record[i].thrown)i++;
+ return i;
 }
 function autoTrace(){
  if(traceTimer){haltTrace();return}
  if(traceIndex===record.length-1)slide(0);
  function tick(){
-  slide(traceIndex+1);if(traceIndex<record.length-1)traceTimer=setTimeout(tick,pace());
+  slide(nextPlayed());if(traceIndex<record.length-1)traceTimer=setTimeout(tick,pace());
  }
  $('tracePlay').innerHTML=icon('pause')+'Duraklat';traceTimer=setTimeout(tick,390/traceSpeed);
 }

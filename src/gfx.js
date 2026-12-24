@@ -565,7 +565,7 @@ export function createWorld(stage,onPick){
   ring.material.color.set(e.say?.kind==='bad'?'#ff3d2e':'#ffb512');
   checkRing.visible=!outside&&e.focus>=0&&e.focus!==t;
   if(checkRing.visible){checkRing.position.copy(pos[e.focus]);checkRing.material.color.set(base[e.focus]==='1'&&!e.seen.includes(e.focus)?'#ffef60':base[e.focus]==='0'?'#1d7dff':'#f8fffe')}
-  if(outside&&unit.visible){checkRing.visible=true;checkRing.position.set(clamp(e.peek.c,-1,n)-(n-1)/2,.05,clamp(e.peek.r,-1,info.m)-(info.m-1)/2);checkRing.material.color.set('#ff5a3c')}
+  if(outside&&unit.visible){checkRing.visible=true;checkRing.position.set(clamp(e.peek.c,-1,n)-(n-1)/2,.05,clamp(e.peek.r,-1,info.m)-(info.m-1)/2);checkRing.material.color.set(e.say?.kind==='edge'?'#d5e6ee':'#ff5a3c')}
   axis.forEach(o=>o.el.classList.toggle('current',t>=0&&e.type!=='setup'&&o.text===(o.kind==='c'?t%n:Math.floor(t/n))));
   overlay.forEach((plane,i)=>{
    const visited=e.seen.includes(i),wait=!e.order.includes(i);
