@@ -24,6 +24,8 @@ HERE = (('x','y'),('r','c'),('i','j'),('row','col'),('satir','sutun'))
 NEAR = (('a','b'),('nr','nc'),('nx','ny'),('ni','nj'),('rr','cc'),('r2','c2'))
 QUEUES = ('q','stack','yigin','kuyruk','queue','todo')
 SEEN = ('seen','visited','gorulen','ziyaret')
+# Bu fonksiyonlar çağıranın baktığı kareyle çalışır. Robot yürümez, o kareye eğilir.
+LEAVES = ('kara_mi','isaretle')
 NO_ROLES = dict(here=HERE,near=NEAR,count=('ada','count'),queue=QUEUES,seen=SEEN)
 
 def find_roles(source, filename):
@@ -31,7 +33,7 @@ def find_roles(source, filename):
     tree=ast.parse(source)
     name=lambda n: n.id if isinstance(n,ast.Name) else None
     functions=[n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef)]
-    defined={f.name for f in functions}|{'tara'}
+    defined={f.name for f in functions}|{'tara',*LEAVES,'komsular'}
     def body(node):
         for child in ast.iter_child_nodes(node):
             if not isinstance(child,(ast.FunctionDef,ast.Lambda)):
@@ -49,7 +51,7 @@ def find_roles(source, filename):
                 indexed.append((name(n.value.slice),name(n.slice)))
             elif isinstance(n,ast.For) and duo(n.target):
                 looped.append(duo(n.target))
-            elif isinstance(n,ast.Return) and name(n.value):
+            elif isinstance(n,ast.Return) and name(n.value) and f.name=='ada_say':
                 count.append(name(n.value))
             elif isinstance(n,ast.Call):
                 if isinstance(n.func,ast.Attribute) and name(n.func.value):
@@ -66,7 +68,7 @@ def find_roles(source, filename):
                     popped.append(pair)
                 parts=zip(target.elts,value.elts) if pair and isinstance(value,ast.Tuple) and len(value.elts)==2 else [(target,value)]
                 for t,v in parts:
-                    if name(t) and isinstance(v,ast.BinOp) and name(t) not in {name(x) for x in ast.walk(v)}:
+                    if name(t) and isinstance(v,ast.BinOp) and isinstance(v.op,(ast.Add,ast.Sub)) and name(t) not in {name(x) for x in ast.walk(v)}:
                         shifted.add(name(t))
         # grid[y][x] kullanan kodda satır y'dir. Sırayı indeksleme belirler.
         popped=[p[::-1] if p[::-1] in indexed and p not in indexed else p for p in popped]
@@ -156,6 +158,12 @@ def work_case(req, case, main, helper, roles):
                 outside=[*active,*now[active]]
         # Kodun baktığı komşu kare. Harita dışında da olabilir.
         probe=next(([*p,*value(p)] for p in names['near'] if value(p)),None)
+        if frame.f_code.co_name in LEAVES and id(frame.f_back) in places:
+            seen_by,holder=places[id(frame.f_back)]
+            if active:
+                probe=[*active,*now[active]]
+            outside=None
+            current=index(*seen_by[holder]) if holder else -1
         pos=index(probe[2],probe[3]) if probe else -1
         file=int(frame.f_code.co_filename=='hazir.py')
         key = (file,current,outside,count,q,mark,patch,len(output.text))
@@ -169,7 +177,7 @@ def work_case(req, case, main, helper, roles):
                 values[name]=value
             elif type(value)==str and len(value)<=28:
                 values[name]=repr(value)
-        steps.append([file,line,current,pos,count,q,mark,values,int(essential),qname,patch,len(output.text),event=='exception',probe,outside])
+        steps.append([file,line,current,pos,count,q,mark,values,int(essential),qname,patch,len(output.text),event=='exception',probe,outside,frame.f_code.co_name,event=='return'])
     def tracer(frame,event,arg):
         nonlocal budget
         if frame.f_code.co_filename not in ('cozum.py','hazir.py'):
