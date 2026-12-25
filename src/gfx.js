@@ -431,8 +431,7 @@ export function createWorld(stage,onPick){
   camera.left=-w/2/ratio;camera.right=-camera.left;camera.top=centerY/ratio;camera.bottom=-(h-centerY)/ratio;
   camera.position.set(si*Math.cos(tilt),Math.sin(tilt),co*Math.cos(tilt)).multiplyScalar(23);camera.lookAt(0,0,0);camera.updateProjectionMatrix();camera.updateMatrixWorld();
   needle.style.transform='rotate('+(-yaw)+'rad)';
-  const screen=p=>{const a=p.clone().project(camera);return [(a.x+1)*w/2,(1-a.y)*h/2]};
-  const spots=axis.map(({el,p})=>{const [x,y]=screen(p);el.style.transform='translate('+x.toFixed(2)+'px,'+y.toFixed(2)+'px) translate(-50%,-50%)';return [x,y]});
+  const spots=placeAxis();
   // Etiket, numaraları örtmesin diye haritanın ortasından dışarı doğru itilir.
   const [cx,cy]=screen(v(0,.02,0));
   rulers.forEach(({el,p})=>{
@@ -447,6 +446,29 @@ export function createWorld(stage,onPick){
    el.style.transform='translate('+rx.toFixed(2)+'px,'+ry.toFixed(2)+'px) translate(-50%,-50%)';
   });
   dirty=true;
+ }
+ const screen=p=>{const a=p.clone().project(camera);return [(a.x+1)*w/2,(1-a.y)*h/2]};
+ // Numaralar yerinde durur. Değişken adı yazan etiketler numaraları, düğmeleri ve birbirini örtmeyen en yakın boş yere itilir.
+ function placeAxis(){
+  // Harita küçükken etiketler de küçülür.
+  lbl.classList.toggle('small',ratio<62);
+  const spots=axis.map(o=>screen(o.p)),put=(o,x,y)=>o.el.style.transform='translate('+x.toFixed(2)+'px,'+y.toFixed(2)+'px) translate(-50%,-50%)';
+  const size=axis.map(o=>[o.el.offsetWidth/2,o.el.offsetHeight/2]),named=o=>o.el.classList.contains('named'),taken=[];
+  const hud=document.getElementById('hud'),tools=document.getElementById('viewtools'),deck=document.getElementById('deck').offsetTop;
+  for(const box of [hud,tools])if(!box.hidden)for(const c of box.children)if(c.offsetWidth)taken.push([box.offsetLeft+c.offsetLeft+c.offsetWidth/2,box.offsetTop+c.offsetTop+c.offsetHeight/2,c.offsetWidth/2,c.offsetHeight/2]);
+  axis.forEach((o,i)=>{if(!named(o)){put(o,...spots[i]);taken.push([...spots[i],...size[i]])}});
+  axis.forEach((o,i)=>{
+   if(!named(o))return;
+   const [x,y]=spots[i],[hw,hh]=size[i],q=screen(o.p.clone().add(o.kind==='c'?v(0,0,1):v(-1,0,0))),d=Math.hypot(q[0]-x,q[1]-y)||1,dx=(q[0]-x)/d,dy=(q[1]-y)/d;
+   let best=[x,y],cost=Infinity;
+   for(let out=-60;out<=150;out+=5)for(let side=-120;side<=120;side+=10){
+    const c=(out<0?-2*out:out)+Math.abs(side)*1.3,a=x+dx*out-dy*side,b=y+dy*out+dx*side;
+    if(c>=cost||a-hw<4||a+hw>w-4||b-hh<4||b+hh>deck-4||taken.some(([s,t,p,r])=>Math.abs(a-s)<hw+p+2&&Math.abs(b-t)<hh+r+2))continue;
+    best=[a,b];cost=c;
+   }
+   put(o,...best);taken.push([...best,hw,hh]);
+  });
+  return spots;
  }
  function resize(){
   w=el.clientWidth;h=el.clientHeight;
@@ -606,6 +628,7 @@ export function createWorld(stage,onPick){
    o.el.classList.toggle('current',on);o.el.classList.toggle('named',names.length>0);
    o.el.textContent=names.length?names.join(', ')+' = '+o.text:o.text;
   });
+  placeAxis();
   overlay.forEach((plane,i)=>{
    const visited=e.seen.includes(i),wait=!e.order.includes(i);
    plane.visible=visited;

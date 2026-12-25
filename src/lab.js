@@ -288,6 +288,7 @@ function toLine(line){
   syncScroll();
  }
 }
+new ResizeObserver(()=>{if(traceIndex>=0)toLine(traceLine)}).observe(editor);
 function nextBlank(){
  if(activeFile)file(0);
  const text=editor.value,spots=[];let off=0;
