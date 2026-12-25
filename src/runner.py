@@ -151,7 +151,7 @@ def work_case(req, case, main, helper, roles):
             places.pop(id(frame),None)
         else:
             places[id(frame)]=(now,active)
-        current,outside=-1,None
+        current,outside,who=-1,None,active
         if active:
             current=index(*now[active])
             if current<0:
@@ -164,6 +164,7 @@ def work_case(req, case, main, helper, roles):
                 probe=[*active,*now[active]]
             outside=None
             current=index(*seen_by[holder]) if holder else -1
+            who=holder
         pos=index(probe[2],probe[3]) if probe else -1
         file=int(frame.f_code.co_filename=='hazir.py')
         key = (file,current,outside,count,q,mark,patch,len(output.text))
@@ -177,7 +178,7 @@ def work_case(req, case, main, helper, roles):
                 values[name]=value
             elif type(value)==str and len(value)<=28:
                 values[name]=repr(value)
-        steps.append([file,line,current,pos,count,q,mark,values,int(essential),qname,patch,len(output.text),event=='exception',probe,outside,frame.f_code.co_name,event=='return'])
+        steps.append([file,line,current,pos,count,q,mark,values,int(essential),qname,patch,len(output.text),event=='exception',probe,outside,frame.f_code.co_name,event=='return',who if current>=0 else None,frame.f_lineno if event=='line' else 0])
     def tracer(frame,event,arg):
         nonlocal budget
         if frame.f_code.co_filename not in ('cozum.py','hazir.py'):

@@ -75,10 +75,11 @@ export const pathSteps=[
     ...  # Kareyi '0' yap`,
   solution:`def isaretle(grid, r, c):
     grid[r][c] = '0'`,
-  detail:'Piko gezdiği kareyi hatırlamalı. Kareyi <code>\'0\'</code> yaparsan <code>kara_mi</code> bir daha ona kara demez.',
+  detail:'Piko’nun hafızası yok, yalnızca haritaya bakar. Gezdiği kareye <code>\'0\'</code> yaz. Bu “deniz oldu” değil, “buraya baktım” demek.',
   hint:"grid[r][c] = '0' yaz. Değer sayı değil karakterdir, tırnakları unutma.",
+  demo:[['İşaretlemezsen',['Piko A karesinde. Komşusu B kara, oraya gider.','B karesinde. Komşusu A hâlâ kara, geri döner.','A karesinde. Komşusu B hâlâ kara…','Hiç bitmez.']],['İşaretlersen',['Piko A karesini \'0\' yapar. Komşusu B kara, oraya gider.','B karesini \'0\' yapar. Komşusu A artık \'0\', oraya dönmez.','Gidecek kara kalmaz. Ada bitti.']]],
   why:'İşaret olmazsa Piko iki komşu kare arasında sonsuza kadar gidip gelir. Ziyaret edileni hatırlamak her harita gezisinin temelidir.',
-  more:'Bir çağrıda yalnızca (r, c) karesi değişmeli.',less:'İşaretlenen kare hâlâ kara görünüyor veya başka bir kare değişti. Önce satır r, sonra sütun c gelir.',
+  more:'Bir çağrıda yalnızca (r, c) karesi değişmeli.',less:'İşaretten sonra kare \'0\' olmalıydı. İşaretlenen kare hâlâ kara görünüyor veya başka bir kare değişti. Önce satır r, sonra sütun c gelir.',
   done:'Gezilen kare artık kara sayılmıyor. Şimdi Piko’ya nereye gidebileceğini öğret.'},
  {label:'komsular',type:'Dört yön',title:'Piko nereye gidebilir?',unit:'Komşu',mapName:'Kavşak',map:['10010','01100','00110','01100','00011'],cases:middleMaps,expect:landNear,uses:[0,1],driver:tryNear,
   starter:`def komsular(r, c):

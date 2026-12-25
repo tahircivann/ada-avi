@@ -566,7 +566,14 @@ export function createWorld(stage,onPick){
   checkRing.visible=!outside&&e.focus>=0&&e.focus!==t;
   if(checkRing.visible){checkRing.position.copy(pos[e.focus]);checkRing.material.color.set(base[e.focus]==='1'&&!e.seen.includes(e.focus)?'#ffef60':base[e.focus]==='0'?'#1d7dff':'#f8fffe')}
   if(outside&&unit.visible){checkRing.visible=true;checkRing.position.set(clamp(e.peek.c,-1,n)-(n-1)/2,.05,clamp(e.peek.r,-1,info.m)-(info.m-1)/2);checkRing.material.color.set(e.say?.kind==='edge'?'#d5e6ee':'#ff5a3c')}
-  axis.forEach(o=>o.el.classList.toggle('current',t>=0&&e.type!=='setup'&&o.text===(o.kind==='c'?t%n:Math.floor(t/n))));
+  // Eksen numarasının yanında o anda bu satırı veya sütunu tutan değişkenlerin adı görünür.
+  axis.forEach(o=>{
+   const col=o.kind==='c',on=t>=0&&e.type!=='setup'&&o.text===(col?t%n:Math.floor(t/n)),names=[];
+   if(on&&e.who)names.push(e.who[+col]);
+   if(e.peek&&e.peek.cell>=0&&o.text===(col?e.peek.c:e.peek.r)&&!names.includes(e.peek.names[+col]))names.push(e.peek.names[+col]);
+   o.el.classList.toggle('current',on);o.el.classList.toggle('named',names.length>0);
+   o.el.textContent=names.length?names.join(', ')+' = '+o.text:o.text;
+  });
   overlay.forEach((plane,i)=>{
    const visited=e.seen.includes(i),wait=!e.order.includes(i);
    plane.visible=visited;
@@ -615,7 +622,11 @@ export function createWorld(stage,onPick){
   if(!bubble.hidden){
    const p=unit.position.clone();p.y+=1.2;p.project(camera);
    const half=bubble.offsetWidth/2+6;
-   bubble.style.transform='translate('+clamp((p.x+1)*w/2,half,Math.max(half,w-half)).toFixed(1)+'px,'+Math.max(34,(1-p.y)*h/2).toFixed(1)+'px) translate(-50%,-100%)';
+   let bx=clamp((p.x+1)*w/2,half,Math.max(half,w-half));const by=Math.max(34,(1-p.y)*h/2);
+   // Üstteki panellerin altında kalacaksa balon yana kayar.
+   const hud=document.getElementById('hud'),left=hud.offsetLeft+hud.firstElementChild.offsetWidth,right=hud.offsetLeft+hud.lastElementChild.offsetLeft;
+   if(by-bubble.offsetHeight<hud.offsetTop+hud.offsetHeight){if(bx-half<left)bx=left+half;else if(bx+half>right)bx=Math.max(left+half,right-half)}
+   bubble.style.transform='translate('+bx.toFixed(1)+'px,'+by.toFixed(1)+'px) translate(-50%,-100%)';
   }
  }
  const ray=new T.Raycaster(),plane=new T.Plane(v(0,1,0),0),pt=v(),ptr=new T.Vector2();
