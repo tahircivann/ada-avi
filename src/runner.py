@@ -107,9 +107,9 @@ def work_case(req, case, main, helper, roles):
         if type(v) in (list,tuple) and len(v)<=6 and all(type(p)==tuple and len(p)==2 and all(type(x)==int for x in p) for p in v):
             return repr(v)[:70]
         return '?'
-    def observe(frame, line, event, result=None):
+    def observe(frame, line, event, result=None, call=None):
         nonlocal previous, truncated
-        if len(steps)>=1700:
+        if len(steps)>=2400:
             truncated = True
             return
         loc = frame.f_locals
@@ -167,7 +167,12 @@ def work_case(req, case, main, helper, roles):
         if frame.f_code.co_name in LEAVES and id(frame.f_back) in places:
             seen_by,holder=places[id(frame.f_back)]
             if active:
-                probe=[*active,*now[active]]
+                # Bakılan kare, çağıran fonksiyondaki adıyla bildirilir. Aynı anda iki farklı c görünmez.
+                caller=frame.f_back
+                known=roles.get((caller.f_code.co_filename,caller.f_code.co_name),NO_ROLES)
+                spot=now[active]
+                name=next((p for p in (*known['near'],*known['here']) if tuple(caller.f_locals.get(k) for k in p)==spot),active)
+                probe=[*name,*spot]
             outside=None
             current=index(*seen_by[holder]) if holder else -1
             who=holder
@@ -184,11 +189,15 @@ def work_case(req, case, main, helper, roles):
                 values[name]=value
             elif type(value)==str and len(value)<=28:
                 values[name]=repr(value)
-        steps.append([file,line,current,pos,count,q,mark,values,int(essential),qname,patch,len(output.text),event=='exception',probe,outside,frame.f_code.co_name,shown(result) if event=='return' else '',who if current>=0 else None,frame.f_lineno if event=='line' else 0])
+        steps.append([file,line,current,pos,count,q,mark,values,int(essential),qname,patch,len(output.text),event=='exception',probe,outside,frame.f_code.co_name,shown(result) if event=='return' else '',who if current>=0 else None,frame.f_lineno if event=='line' else 0,call])
     def tracer(frame,event,arg):
         nonlocal budget
         if frame.f_code.co_filename not in ('cozum.py','hazir.py'):
             return None
+        caller=frame.f_back
+        if event=='call' and frame.f_code.co_name[0]!='<' and caller and caller.f_code.co_filename in ('cozum.py','hazir.py') and caller.f_code.co_name!='<module>':
+            # Çağıran satır, fonksiyonun içine girilmeden önce de kaydedilir.
+            observe(caller,caller.f_lineno,event,call=[frame.f_code.co_name,[v for v in frame.f_locals.values() if type(v) is int]])
         if event=='line':
             budget+=1
             if budget>26000:

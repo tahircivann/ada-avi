@@ -411,7 +411,10 @@ export function createWorld(stage,onPick){
  const bubble=document.createElement('div');bubble.id='robotSay';bubble.hidden=true;
  const axis=[],rulers=[],overlay=[],roots=[],markers=[],pos=[],decor=[];
  let world,info,ev,sz=1,yaw=.44,tilt=.756,w=0,h=0,ratio=1,selected=-1,drag=null,mat=false,dirty=true,last=0;
- let from=v(0,0,0),to=v(0,0,0),moving=0,centerY=0,focusID=-1,spotKey='',shaking=0,measure='';
+ let from=v(0,0,0),to=v(0,0,0),moving=0,centerY=0,focusID=-1,spotKey='',shaking=0,measure='',target=null;
+ // Piko'dan baktığı kareye uzanan ışık.
+ const ray3=new T.Mesh(new T.BoxGeometry(.075,.03,1),new T.MeshBasicMaterial({transparent:true,opacity:.85,depthWrite:false}));ray3.visible=false;scene.add(ray3);
+ const rayColors={land:'#ffef60',water:'#5fb0ff',good:'#3df0b8',edge:'#e3eef4',out:'#ff9a3c',bad:'#ff5a3c'};
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const needle=document.getElementById('needle');
  function configure(){
@@ -570,15 +573,16 @@ export function createWorld(stage,onPick){
   resize();
  }
  function setEvent(e,jump=false){
-  ev=e;const {base,n}=info;
+  ev=e;target=null;const {base,n}=info;
   const t=e.robot>=0?e.robot:e.current>=0?e.current:e.focus>=0?e.focus:e.type==='setup'?Math.max(0,base.indexOf('1')):-1;
   unit.visible=t>=0&&!!pos[t];
   if(unit.visible){
    // Komşuya bakarken robot o yöne eğilir. Hedef harita dışında da olabilir.
    const look=e.peek&&(pos[e.peek.cell]||v(clamp(e.peek.c,-1,n)-(n-1)/2,ground+.032,clamp(e.peek.r,-1,info.m)-(info.m-1)/2));
+   target=look||null;
    const key=t+(look?':'+look.x+','+look.z:'');
    if(key!==spotKey){
-    spotKey=key;from.copy(unit.position);to.copy(pos[t]);if(look)to.lerp(look,.46);moving=performance.now();
+    spotKey=key;from.copy(unit.position);to.copy(pos[t]);if(look)to.lerp(look,.14);moving=performance.now();
     if(jump||focusID<0||reduce){unit.position.copy(to);from.copy(to);moving=0}
    }
    ring.scale.setScalar(base[t]==='1'?.936:1);
@@ -646,14 +650,26 @@ export function createWorld(stage,onPick){
    let a=Math.sin(t*1.6+s.userData.offset),z=s.userData.s*Math.max(0,(a-.46)*2);
    s.visible=z>0;s.quaternion.copy(camera.quaternion);s.scale.set(z*.75,z,1);
   });
+  ray3.visible=!!target&&unit.visible;
+  if(ray3.visible){
+   const a=unit.position.clone();a.y+=.5;const b=target.clone();b.y+=.08;
+   ray3.position.lerpVectors(a,b,.5);ray3.lookAt(b);ray3.scale.z=a.distanceTo(b);ray3.material.color.set(rayColors[ev.say?.kind]||'#ffffff');
+  }
   renderer.render(scene,camera);
   if(!bubble.hidden){
-   const p=unit.position.clone();p.y+=1.2;p.project(camera);
+   // Balon, olayın geçtiği karede durur. Alttaki kareye bakarken Piko'yu örtmesin diye karenin altına iner.
+   const low=!!target&&target.clone().project(camera).y<unit.position.clone().project(camera).y-.01;
+   const p=(target||unit.position).clone();p.y+=target?low?-.05:.45:1.2;p.project(camera);
    const half=bubble.offsetWidth/2+6;
-   let bx=clamp((p.x+1)*w/2,half,Math.max(half,w-half));const by=Math.max(34,(1-p.y)*h/2);
+   let bx=clamp((p.x+1)*w/2,half,Math.max(half,w-half));let by=Math.max(34,(1-p.y)*h/2);
+   if(low)by=Math.min(by+bubble.offsetHeight+20,document.getElementById('deck').offsetTop-6);
    // Üstteki panellerin altında kalacaksa balon yana kayar.
    const hud=document.getElementById('hud'),left=hud.offsetLeft+hud.firstElementChild.offsetWidth,right=hud.offsetLeft+hud.lastElementChild.offsetLeft;
-   if(by-bubble.offsetHeight<hud.offsetTop+hud.offsetHeight){if(bx-half<left)bx=left+half;else if(bx+half>right)bx=Math.max(left+half,right-half)}
+   if(by-bubble.offsetHeight<hud.offsetTop+hud.offsetHeight){
+    // Panellerin arasına sığmıyorsa balon Piko'nun altına iner.
+    if(right-left<2*half){if(bx-half<left||bx+half>right)by=Math.max(hud.offsetTop+hud.offsetHeight+8,(1-unit.position.clone().project(camera).y)*h/2+16)+bubble.offsetHeight}
+    else bx=clamp(bx,left+half,right-half);
+   }
    bubble.style.transform='translate('+bx.toFixed(1)+'px,'+by.toFixed(1)+'px) translate(-50%,-100%)';
   }
  }
