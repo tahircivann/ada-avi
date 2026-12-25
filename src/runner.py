@@ -101,7 +101,13 @@ def work_case(req, case, main, helper, roles):
     def pair(t):
         return index(*t) if type(t) in (tuple,list) and len(t)==2 else -1
     truncated = False
-    def observe(frame, line, event):
+    def shown(v):
+        if v is None or type(v) in (int,bool) or type(v)==str and len(v)<=28:
+            return repr(v)[:28]
+        if type(v) in (list,tuple) and len(v)<=6 and all(type(p)==tuple and len(p)==2 and all(type(x)==int for x in p) for p in v):
+            return repr(v)[:70]
+        return '?'
+    def observe(frame, line, event, result=None):
         nonlocal previous, truncated
         if len(steps)>=1700:
             truncated = True
@@ -178,7 +184,7 @@ def work_case(req, case, main, helper, roles):
                 values[name]=value
             elif type(value)==str and len(value)<=28:
                 values[name]=repr(value)
-        steps.append([file,line,current,pos,count,q,mark,values,int(essential),qname,patch,len(output.text),event=='exception',probe,outside,frame.f_code.co_name,event=='return',who if current>=0 else None,frame.f_lineno if event=='line' else 0])
+        steps.append([file,line,current,pos,count,q,mark,values,int(essential),qname,patch,len(output.text),event=='exception',probe,outside,frame.f_code.co_name,shown(result) if event=='return' else '',who if current>=0 else None,frame.f_lineno if event=='line' else 0])
     def tracer(frame,event,arg):
         nonlocal budget
         if frame.f_code.co_filename not in ('cozum.py','hazir.py'):
@@ -191,7 +197,7 @@ def work_case(req, case, main, helper, roles):
             key=id(frame)
             line=pending.pop(key,None)
             if line is not None:
-                observe(frame,line,event)
+                observe(frame,line,event,arg)
             if event=='line':
                 pending[key]=frame.f_lineno
         return tracer

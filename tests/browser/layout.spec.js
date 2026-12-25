@@ -31,3 +31,28 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
     }
   });
 }
+
+for (const [width, height] of [[1440, 900], [901, 690], [768, 980], [390, 844], [320, 568]]) {
+  test(`satır ve sütun sayısı numaraları örtmez (${width}px)`, async ({lab, page}) => {
+    await page.setViewportSize({width, height});
+    const covered = () => page.evaluate(() => {
+      const box = el => el.getBoundingClientRect(), hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+      const rulers = [...document.querySelectorAll('#labels .ruler:not([hidden])')].map(box);
+      const others = [...document.querySelectorAll('#labels .axis, #hud > *, #viewtools > .glass, #deck')].filter(el => el.offsetWidth);
+      return [rulers.length, others.filter(el => rulers.some(r => hit(r, box(el)))).map(el => el.id || el.textContent.trim().slice(0, 20))];
+    });
+    await expect.poll(covered).toEqual([2, []]);
+    await lab.click('#difficulty');
+    await lab.click('#rank2');
+    await lab.write('def ada_say(grid):\n    m, n = len(grid), len(grid[0])');
+    await expect.poll(covered).toEqual([2, []]);
+    // Harita döndürülünce de numaralar açıkta kalmalı.
+    const map = await page.locator('#view canvas').boundingBox();
+    await page.mouse.move(map.x + map.width / 2, map.y + map.height * .4);
+    await page.mouse.down();
+    await page.mouse.move(map.x + map.width / 2 + 90, map.y + map.height * .4, {steps: 4});
+    await page.mouse.up();
+    await lab.editor.focus();
+    await expect.poll(covered).toEqual([2, []]);
+  });
+}

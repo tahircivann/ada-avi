@@ -2,7 +2,7 @@ import {createWorld} from './gfx';
 import {generate,levels as basicLevels,source,coord,dirs} from './engine';
 import {icon,paintIcons} from './icons';
 import {pathSteps} from './path';
-import {lineNote,narrate,explain} from './explain';
+import {lineNote,measures,narrate,explain} from './explain';
 paintIcons();
 const $=id=>document.getElementById(id);
 const bind=(id,fn)=>$(id).onclick=fn;
@@ -335,7 +335,7 @@ function drawMatrix(){
  else for(let r=-1;r<m;r++)for(let c=-1;c<n;c++){
    const i=r*n+c,axis=r<0||c<0;
    const cell=document.createElement(axis?'span':'button');
-   if(axis){cell.className='cell axis'+(lab&&!original&&ev.robot>=0&&(r<0?c>=0&&c===ev.robot%n:r===Math.floor(ev.robot/n))?' current':'');cell.textContent=r<0?(c<0?'':c):r}
+   if(axis){cell.className='cell axis'+(lab&&!original&&ev.robot>=0&&(r<0?c>=0&&c===ev.robot%n:r===Math.floor(ev.robot/n))?' current':'')+(lab&&(r<0?c>=0&&measured.includes('c'):measured.includes('r'))?' measured':'');cell.textContent=r<0?(c<0?'':c):r}
    else{
     const visited=!original&&ev.seen.includes(i);
     cell.className='cell '+(visited?ev.order.includes(i)?'seen':'waiting':base[i]==='1'?'land':'')+(!original&&i===(ev.focus>=0?ev.focus:ev.current)?' here':'');

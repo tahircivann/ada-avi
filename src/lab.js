@@ -167,6 +167,10 @@ function showWhy(){
  const s=goal();
  modal('Neden gerekli?',(s.demo?'<p>Yan yana iki kara düşün: A ve B.</p><div class="pair demo">'+s.demo.map(([name,rows])=>'<div><h3>'+name+'</h3><ol>'+rows.map(x=>'<li>'+x+'</li>').join('')+'</ol></div>').join('')+'</div>':'')+'<p class="callout">'+s.why+'</p>');
 }
+function showSizes(){
+ const g=goal().map,rows=g.length,cols=g[0].length,list=n=>Array.from({length:n},(_,i)=>i).join(', ');
+ haltTrace();modal('Satır, sütun ve range','<p>Harita, satırlardan oluşan bir listedir. Bu görevdeki harita:</p><div class="block">'+formatLine('grid = [')+'\n'+g.map((s,i)=>formatLine("    '"+s+"',   # satır "+i)).join('\n')+'\n]</div><ul class="sizes"><li><code>len(grid)</code> listede kaç satır olduğunu sayar: <b>'+rows+' satır</b>.</li><li><code>grid[0]</code> ilk satırın kendisidir: <b>\''+g[0]+'\'</b>.</li><li><code>len(grid[0])</code> o satırda kaç kare olduğunu sayar: <b>'+cols+' sütun</b>.</li><li><code>range('+rows+')</code> 0’dan başlar, '+rows+' sayısına gelmeden durur: <b>'+list(rows)+'</b>.</li><li><code>grid[r][c]</code> önce r satırını, sonra o satırdaki c karesini alır. <code>grid[0][1]</code> burada <b>\''+g[0][1]+'\'</b>.</li></ul><p class="callout">Satır için <code>len(grid)</code>, sütun için <code>len(grid[0])</code>.</p>');
+}
 function showClassic(){
  haltTrace();modal('Aynı kod, klasik hâli','<p>Kaynaklarda ve mülakatlarda çoğunlukla bu kısa sürümü görürsün. Fonksiyonların içi <b>tara</b> içine taşınmış, adlar kısalmış.</p><div class="pair classic"><div><h3>Senin parçaların</h3><div class="block">'+(pathDone[4]||pathSteps[4].solution).trim().split('\n').map(formatLine).join('\n')+'</div></div><div><h3>Klasik</h3><div class="block">'+bfsCode.split('\n').map(formatLine).join('\n')+'</div></div></div><ul><li><code>q</code> senin <code>bekleyenler</code> sıran.</li><li><code>x, y</code> sıradaki kare, <code>a, b</code> komşusu.</li><li>Dört çift <code>komsular</code>, iki <code>if</code> <code>kara_mi</code>, <code>= \'0\'</code> ise <code>isaretle</code> fonksiyonunun içi.</li></ul>');
 }
@@ -235,7 +239,7 @@ function instruction(){
  $('heading').textContent=goal().title;$('desc').innerHTML=goal().detail;
  $('missions').innerHTML=lessons.map((t,i)=>'<button class="lesson '+(wins[i]?'won':'')+'" id="lesson'+i+'" aria-pressed="'+(i===task)+'"><small>'+(wins[i]?icon('ok'):i+1)+'</small>'+t.short+'</button>').join('')+'<div class="grow"></div><button id="real" title="Gerçek hayat örnekleri" aria-label="Gerçek hayat örnekleri">'+icon('globe')+'Gerçek hayat</button><button id="codeJump" aria-label="Editöre git">'+icon('code')+' Yaz</button>';
  lessons.forEach((t,i)=>bind('lesson'+i,()=>{if(task!==i||labGrid!==goal().map)initLesson(i)}));bind('real',realCases);
- if(onPath()){$('desc').insertAdjacentHTML('beforeend',' <button id="whyStep">Neden gerekli?</button>');bind('whyStep',showWhy)}
+ if(onPath()){$('desc').insertAdjacentHTML('beforeend',' <button id="whyStep">Neden gerekli?</button>');bind('whyStep',showWhy);if(!part){$('desc').insertAdjacentHTML('beforeend',' <button id="sizes">len ve range nedir?</button>');bind('sizes',showSizes)}}
  bind('codeJump',()=>{$('studio').scrollIntoView({behavior:reduce?'instant':'smooth'});editor.focus({preventScroll:true})});
 }
 function realCases(){
@@ -308,14 +312,19 @@ editor.oninput=()=>{
  checks=[];issue=null;errorLine=traceLine=0;initialResult();paint();
  $('saveLabel').textContent=saved?'Bu tarayıcıya kaydedildi':'Bu oturumda saklanıyor';
 };
+const mapSize=g=>({rows:g.length,cols:g[0]?.length||0});
+let measured='';
 function showNote(){
  const lines=editor.value.split('\n'),at=editor.value.slice(0,editor.selectionStart).split('\n').length-1;
  const blank=activeFile?-1:lines.findIndex(s=>s.split('#')[0].includes('...'));
- const i=document.activeElement===editor||blank<0?at:blank,note=lineNote(lines[i]||'');
+ const i=document.activeElement===editor||blank<0?at:blank,note=lineNote(lines[i]||'',mapSize(labGrid),lines[i-1]);
+ const ruler=traceIndex>=0?'':onPath()&&!part&&document.activeElement!==editor?'rc':measures(lines[i]||'');
+ if(ruler!==measured){measured=ruler;world?.setMeasure(ruler);drawMatrix()}
  $('lineNote').hidden=traceIndex>=0;
  $('lineNote').innerHTML=note?'<b>Satır '+(i+1)+'</b> '+esc(note):'Bir satıra tıkla, ne işe yaradığını burada gör.';
 }
 document.addEventListener('selectionchange',()=>{if(lab&&document.activeElement===editor)showNote()});
+editor.onfocus=editor.onblur=()=>{if(lab)showNote()};
 editor.onscroll=syncScroll;
 editor.onkeydown=e=>{
  if(editor.readOnly||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -420,7 +429,7 @@ function diagnosis(i){
  if(t.error)return explainError(t.error,i);
  if(t.ok)return 'Beklenen '+a.expected+' · Kodun '+esc(t.result)+' döndürdü.';
  const empty=draft().split('\n').map((s,k)=>[s,k+1]).filter(([s])=>s.split('#')[0].includes('...'));
- if(empty.length)return 'Satır '+empty.map(([,k])=>k).join(', ')+' hâlâ boş. '+esc(lineNote(empty[0][0]));
+ if(empty.length)return 'Satır '+empty.map(([,k])=>k).join(', ')+' hâlâ boş. '+esc(lineNote(empty[0][0],mapSize(labGrid),draft().split('\n')[empty[0][1]-2]));
  if(t.result==='None')return 'Fonksiyon bir sonuç döndürmedi. return satırını kontrol et.';
  if(t.result==='0'&&a.expected>0)return 'Sonuç 0 oldu. Her yeni grup için sayacı bir kez artır ve son değerini döndür.';
  if(!countsGroups())return Number(t.result)>a.expected?goal().more:goal().less;
@@ -594,7 +603,7 @@ function openTrace(i,style='live'){
   // Hazır bir fonksiyon ilk kez satır satır oynar. Sonraki çağrılarında yalnızca haritayı değiştiren adımlar görünür.
   const brief=!!f&&!added.length&&!thrown&&(learned.has(fn)||fn==='ada_say'&&count>0&&!moved&&!grew);
   if(f&&ret)learned.add(fn);
-  return {brief,file:f,line:l,current:cur,focus:touch,count,q,seen,locals,changes,roots:flags.slice(),order:seen.filter(x=>!q.includes(x)),type:'run',src,qname,patch,outLen,thrown,added,robot,peek,who,fn,entered};
+  return {brief,file:f,line:l,current:cur,focus:touch,count,q,seen,locals,changes,roots:flags.slice(),order:seen.filter(x=>!q.includes(x)),type:'run',src,qname,patch,outLen,thrown,added,robot,peek,who,fn,entered,ret};
  });
  findRecount();
  const err=checks[i].error;
@@ -640,7 +649,7 @@ function snapshotDetail(t,previous,home){
   else if(t.src.startsWith('while '))comment=t.qname?(t.q.length?'Bekleyen '+t.q.length+' konum var.':'Bekleyen konum kalmadı.'):'Döngü koşulunu kontrol et.';
   else if(t.src.startsWith('return '))comment='Fonksiyon bu satırdaki değeri döndürdü.';
   else if(t.src.startsWith('for '))comment='Döngüde sıradaki değer aranıyor.';
-  else comment=lineNote(t.src)||'Bu satır çalıştı.';
+  else comment=lineNote(t.src,mapSize(labCase().grid))||'Bu satır çalıştı.';
  }
  return {comment,vars};
 }
