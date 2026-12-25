@@ -360,8 +360,10 @@
  #tracebar #traceSpeed{min-width:32px;font-size:12px;padding-inline:3px}
 }
 /* Öğrenme adımları */
-#path{display:flex;align-items:center;gap:6px;padding:8px var(--space);border-bottom:1px solid #2b3d52;flex:none}
+#path{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px var(--space);border-bottom:1px solid #2b3d52;flex:none}
 #path[hidden]{display:none}
+#path #toWarm:not(.done){color:#ffd36b}
+#path #toSteps{margin-left:auto}
 #path button{height:32px;min-width:32px;padding:0 9px;border-radius:9px;background:#1b2f46;color:#a9c0d6;font-size:13px;font-weight:750;gap:7px;flex:none}
 #path button:hover{background:#264059;color:#fff}
 #path button.done{color:#7fe3c4}

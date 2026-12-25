@@ -1,6 +1,6 @@
 import {test, expect, py, counter} from './lab.js';
 import {lineNote} from '../../src/explain.js';
-import {pathSteps} from '../../src/path.js';
+import {pathSteps, warmups} from '../../src/path.js';
 
 /** Kaydın her adımındaki açıklamayı toplar. */
 const story = page => page.evaluate(() => {
@@ -95,7 +95,7 @@ test('fonksiyondan dönünce değişkenler yanlışlıkla değişmiş görünmez
 });
 
 test('öğrenme adımlarında açıklamasız satır yok', () => {
-  for (const step of pathSteps) {
+  for (const step of [...pathSteps, ...warmups]) {
     for (const code of [step.starter, step.solution, step.driver]) {
       const lines = code.split('\n');
       lines.forEach((line, i) => {

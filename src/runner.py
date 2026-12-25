@@ -25,7 +25,9 @@ NEAR = (('a','b'),('nr','nc'),('nx','ny'),('ni','nj'),('rr','cc'),('r2','c2'))
 QUEUES = ('q','stack','yigin','kuyruk','queue','todo')
 SEEN = ('seen','visited','gorulen','ziyaret')
 # Bu fonksiyonlar çağıranın baktığı kareyle çalışır. Robot yürümez, o kareye eğilir.
-LEAVES = ('kara_mi','isaretle')
+LEAVES = ('kare_oku','kara_mi','isaretle')
+# Isınma adımlarında sayaç, ada_say yerine bu fonksiyonlarda durur.
+COUNTERS = ('satir_kara','kara_say')
 NO_ROLES = dict(here=HERE,near=NEAR,count=('ada','count'),queue=QUEUES,seen=SEEN)
 
 def find_roles(source, filename):
@@ -51,7 +53,7 @@ def find_roles(source, filename):
                 indexed.append((name(n.value.slice),name(n.slice)))
             elif isinstance(n,ast.For) and duo(n.target):
                 looped.append(duo(n.target))
-            elif isinstance(n,ast.Return) and name(n.value) and f.name=='ada_say':
+            elif isinstance(n,ast.Return) and name(n.value) and (f.name=='ada_say' or filename=='cozum.py' and f.name in COUNTERS):
                 count.append(name(n.value))
             elif isinstance(n,ast.Call):
                 if isinstance(n.func,ast.Attribute) and name(n.func.value):

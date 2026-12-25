@@ -1,7 +1,7 @@
 import {createWorld} from './gfx';
 import {generate,levels as basicLevels,source,coord,dirs} from './engine';
 import {icon,paintIcons} from './icons';
-import {pathSteps} from './path';
+import {pathSteps,warmups} from './path';
 import {newLog,readLog,addRun,addHelp,restart,helpName,diffLines} from './journal';
 import {lineNote,measures,narrate,explain} from './explain';
 paintIcons();

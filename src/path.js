@@ -177,3 +177,95 @@ def tara(grid, r, c):
   why:'hazir.py içindeki bütün parçaları önceki adımlarda gördün. ada_say yalnızca yeni ada bulur, gezme işini tara yapar.',
   done:'Hepsini sen kurdun. Üstteki Klasik düğmesiyle aynı kodun kısa hâlini gör, sonra Piksel görevine geç.'}
 ];
+
+
+// Isınma: kara_mi adımından önceki beş küçük fonksiyon. Her biri boş sayfadan yazılır.
+// Başlangıç kodundaki örnek aynı yazımı başka bir problemde gösterir, cevabı vermez.
+const boxMaps=[['Tek kare',['1']],['Tek satır',['11011']],['Tek sütun',['1','0','1']],['Geniş harita',['100101','011000']],['Uzun harita',['10','11','00','01','10']],['Kare harita',['110','001','010']]];
+const middleRow=g=>g[Math.floor(g.length/2)].split('1').length-1;
+const blankPage=(about,example,signature)=>'# Örnek: '+about+'\n'+example.map(s=>'# '+s).join('\n')+'\n\n# Şimdi sen yaz: '+signature+'\n';
+export const warmups=[
+ {label:'kare_oku',type:'Konum',title:'Karede ne yazıyor?',unit:'Kara',mapName:'Küçük koy',map:['0110','1100','0001'],cases:boxMaps,expect:landTotal,uses:[],
+  starter:blankPage('bir kelimenin istenen harfini verir.',['def harf_oku(kelime, i):','    return kelime[i]'],'kare_oku(grid, r, c)'),
+  solution:`def kare_oku(grid, r, c):
+    return grid[r][c]`,
+  driver:`# Bu bölüm fonksiyonunu her karede dener ve '1' cevaplarını sayar.
+def ada_say(grid):
+    kara = 0
+    for r in range(len(grid)):
+        for c in range(len(grid[0])):
+            if kare_oku(grid, r, c) == '1':
+                kara += 1
+    return kara`,
+  detail:'Harita, satırlardan oluşan bir listedir. <code>r</code> numaralı satırın <code>c</code> numaralı karesindeki değeri geri ver. Numaralar 0’dan başlar.',
+  job:'<code>(r, c)</code> karesinde yazan değeri döndür.',
+  hints:['Bir apartmanda 2. kattaki 3. daireyi arıyorsun. Önce katı mı bulursun, daireyi mi? Haritada kat hangisi, r mi c mi?','Köşeli parantez listeden bir parça alır. Bir parantez satırı verir, yanına koyduğun ikinci parantez o satırdaki kareyi verir. Değeri geri vermek için satıra return ile başla.'],
+  hint:'def kare_oku(grid, r, c): yaz. Alt satıra dört boşluk içeriden return grid[r][c] yaz.',
+  why:'Bundan sonraki her fonksiyon haritaya bu yazımla bakar. Önce satır, sonra sütun gelir.',
+  more:'Fonksiyon her zaman aynı kareyi okuyor olabilir. Cevap r ve c değerlerine bağlı olmalı.',less:'Değer geri gelmedi veya yanlış kare okundu. return yazdığından ve önce r, sonra c kullandığından emin ol. print yalnızca ekrana yazar.',
+  done:'Artık istediğin kareyi okuyabiliyorsun. Sırada haritanın kaç satırı olduğunu bulmak var.'},
+ {label:'satir_say',type:'Uzunluk',title:'Haritada kaç satır var?',unit:'Satır',mapName:'Geniş koy',map:['01101','11000','00011'],cases:boxMaps,expect:g=>g.length,uses:[],
+  starter:blankPage('bir listede kaç meyve olduğunu verir.',['def meyve_say(meyveler):','    return len(meyveler)'],'satir_say(grid)'),
+  solution:`def satir_say(grid):
+    return len(grid)`,
+  driver:`# Bu bölüm fonksiyonunu çağırır ve cevabını teste verir.
+def ada_say(grid):
+    return satir_say(grid)`,
+  detail:'<code>grid</code> bir liste ve içindeki her eleman bir satır. Listede kaç eleman olduğunu geri ver.',
+  job:'Haritadaki satır sayısını döndür.',
+  hints:['grid listesinin bir elemanı nedir, tek bir kare mi yoksa bütün bir satır mı?','Python’da len(...) bir listenin kaç elemanı olduğunu söyler. Parantezin içine saymak istediğin listeyi yaz ve sonucu return ile geri ver.'],
+  hint:'def satir_say(grid): yaz. Alt satıra return len(grid) yaz.',
+  why:'Satır sayısını bilmeden Piko haritanın nerede bittiğini bilemez. Son satırın numarası len(grid) - 1 olur, çünkü saymaya 0’dan başlanır.',
+  more:'Fazla saydın. Kareleri veya sütunları değil, yalnızca satırları say.',less:'Eksik saydın. Bir satırın uzunluğunu değil, listedeki satırların sayısını ver.',
+  done:'len(grid) satır sayısını verir. Peki sütunları nasıl sayarsın?'},
+ {label:'sutun_say',type:'Uzunluk',title:'Bir satırda kaç kare var?',unit:'Sütun',mapName:'Geniş koy',map:['01101','11000','00011'],cases:boxMaps,expect:g=>g[0].length,uses:[],
+  starter:blankPage('listedeki son kelimenin kaç harfli olduğunu verir.',['def son_uzunluk(kelimeler):','    return len(kelimeler[-1])'],'sutun_say(grid)'),
+  solution:`def sutun_say(grid):
+    return len(grid[0])`,
+  driver:`# Bu bölüm fonksiyonunu çağırır ve cevabını teste verir.
+def ada_say(grid):
+    return sutun_say(grid)`,
+  detail:'<code>len(grid)</code> satırları sayıyordu. Sütun sayısı için önce ilk satırı al, sonra onun uzunluğunu geri ver.',
+  job:'Haritadaki sütun sayısını döndür.',
+  hints:['Bütün satırlar aynı uzunlukta. Sütunları saymak için kaç satıra bakman yeter?','İlk satırın numarası 0’dır ve köşeli parantezle alınır. Aldığın satır da sayılabilir, len(...) onun içindeki kareleri sayar.'],
+  hint:'def sutun_say(grid): yaz. Alt satıra return len(grid[0]) yaz.',
+  why:'len(grid) satır, len(grid[0]) sütun sayar. Harita kare değilse bu iki sayı farklıdır. Karıştırırsan kod haritanın dışına çıkar.',
+  more:'Fazla saydın. Bütün haritayı değil, tek bir satırı ölç.',less:'Eksik saydın. len(grid) satırları sayar. Önce bir satırı al, sonra onu ölç.',
+  done:'Satır ve sütun sayısını ayırdın. Şimdi bir satırın karelerini tek tek gez.'},
+ {label:'satir_kara',type:'for döngüsü',title:'Bu satırda kaç kara var?',unit:'Kara',mapName:'Orta satır',map:['01000','11011','00010'],cases:[...boxMaps,['Orta satır deniz',['111','000','111']],['Orta satır dolu',['0000','1111','0000']]],expect:middleRow,uses:[],
+  starter:blankPage('bir kelimede kaç a harfi olduğunu sayar.',['def a_say(kelime):','    toplam = 0','    for i in range(len(kelime)):',"        if kelime[i] == 'a':",'            toplam += 1','    return toplam'],'satir_kara(grid, r)'),
+  solution:`def satir_kara(grid, r):
+    kara = 0
+    for c in range(len(grid[0])):
+        if grid[r][c] == '1':
+            kara += 1
+    return kara`,
+  driver:`# Bu bölüm fonksiyonunu ortadaki satırda dener.
+def ada_say(grid):
+    r = len(grid) // 2
+    return satir_kara(grid, r)`,
+  detail:'<code>r</code> satırı belli. O satırın karelerini baştan sona gez ve değeri <code>\'1\'</code> olanları say.',
+  job:'<code>r</code> numaralı satırdaki kara sayısını döndür.',
+  hints:['Bir satırda soldan sağa yürürken hangi numara değişir, r mi c mi?','Üç parça gerekir: sıfırdan başlayan bir sayaç, sütun numaralarını gezen bir for ve kara görünce sayacı artıran bir if. return, for ile aynı hizada durur.'],
+  hint:"kara = 0 ile başla. for c in range(len(grid[0])): ile sütunları gez. İçinde if grid[r][c] == '1': ve onun altında kara += 1 yaz. En sonda, for ile aynı hizada return kara yaz.",
+  why:'Sayaç, döngü ve koşul birlikte çok kullanılır. range(5) sana 0, 1, 2, 3, 4 verir. Bunlar beş sütunlu bir haritanın sütun numaralarıdır.',
+  more:'Fazla saydın. Yalnızca r satırına bak ve yalnızca \'1\' olan karede sayacı artır.',less:'Eksik saydın. return satırı for içinde kalırsa döngü ilk karede biter. Bütün sütunları gezdiğini de kontrol et.',
+  done:'İlk döngünü yazdın. Şimdi aynı işi bütün satırlar için yap.'},
+ {label:'kara_say',type:'Bütün harita',title:'Haritada kaç kara var?',unit:'Kara',mapName:'Küçük koy',map:['0110','1100','0001'],cases:[...boxMaps,['Hepsi deniz',['000','000']],['Hepsi kara',['1111','1111','1111']]],expect:landTotal,uses:[9],
+  starter:blankPage('bütün kelimelerdeki a harflerini sayar.',['def hepsinde_a_say(kelimeler):','    toplam = 0','    for i in range(len(kelimeler)):','        toplam += a_say(kelimeler[i])','    return toplam'],'kara_say(grid)'),
+  solution:`def kara_say(grid):
+    kara = 0
+    for r in range(len(grid)):
+        kara += satir_kara(grid, r)
+    return kara`,
+  driver:`# Bu bölüm fonksiyonunu çağırır ve cevabını teste verir.
+def ada_say(grid):
+    return kara_say(grid)`,
+  detail:'Bütün satırları gez. Her satırdaki karaları, az önce yazdığın <code>satir_kara(grid, r)</code> sayar. Sen toplamı tut.',
+  job:'Haritadaki bütün karaları say ve toplamı döndür.',
+  hints:['Bir satırı sayan fonksiyonun hazır. Onu kaç kez çağırman gerekir?','Toplam sıfırdan başlar. for bu kez satır numaralarını gezer. x += 3 yazarsan x üç artar, sağdaki 3 yerine bir fonksiyonun cevabı da gelebilir.'],
+  hint:'kara = 0 ile başla. for r in range(len(grid)): içinde kara += satir_kara(grid, r) yaz. En sonda, for ile aynı hizada return kara yaz.',
+  why:'Büyük işi küçük bir fonksiyona bölersen her parçayı ayrı yazıp deneyebilirsin. satir_kara yerine for içine ikinci bir for da yazabilirdin, sonuç aynı olurdu.',
+  more:'Fazla saydın. Her satırı yalnızca bir kez topla.',less:'Eksik saydın. return satırı for içinde kalmış olabilir. Toplamı = ile değil += ile büyüt.',
+  done:'Isınma bitti. Kareleri okudun, haritayı ölçtün ve baştan sona gezdin. Sırada Piko’ya adaları öğretmek var.'}
+];

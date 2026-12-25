@@ -12,6 +12,16 @@ Piko ile 3B haritada birbirine bağlı kara gruplarını say. Bir hücreden yaln
 
 ## tara fonksiyonunu parça parça öğren
 
+Python'a yeni başlıyorsan önce **Isınma**: beş küçük fonksiyonu boş sayfadan yazarsın. Başlangıç kodundaki örnek, aynı yazımı başka bir problemde gösterir.
+
+1. `kare_oku` — `grid[r][c]` ile bir kareyi oku.
+2. `satir_say` — `len(grid)` ile satırları say.
+3. `sutun_say` — `len(grid[0])` ile sütunları say.
+4. `satir_kara` — bir satırı `for` ile gez ve karaları say.
+5. `kara_say` — yazdığın fonksiyonu kullanıp bütün haritayı say.
+
+**6 adım** düğmesi ısınmayı atlar, **Isınma** düğmesi geri getirir.
+
 Kolay seviyenin ilk görevi altı kısa adımdan oluşur. Her adımda tek bir fikri yazarsın:
 
 1. `kara_mi` — önce sınırı, sonra değeri kontrol et.
@@ -44,7 +54,7 @@ Her testin ilk 2.400 adımı kayda girer. Python, tek bir test 26.000 satır ça
 
 | Seviye | Kod görevi | Test sayısı | Pilot ipuçları |
 | --- | --- | ---: | --- |
-| Kolay | Sarı satırları tamamla | 9–12 | Sınırsız |
+| Kolay | Sarı satırları tamamla | 7–12 | Sınırsız |
 | Orta | Döngüleri ve komşu kontrollerini yaz | 16 | Uçuş başına 2 |
 | Zor | Çözümü sıfırdan yaz ve girdiyi koru | 20 | Yok |
 
