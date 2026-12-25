@@ -21,6 +21,8 @@ Kolay seviyenin ilk görevi altı kısa adımdan oluşur. Her adımda tek bir fi
 5. **Kuyruk** — bekleyen kareleri sıraya koy ve adayı bitir. Bu, BFS algoritmasıdır.
 6. `ada_say` — parçaları birleştir ve adaları say.
 
+Kod yazarken editörün altında, üzerinde durduğun satırın ne işe yaradığı o haritanın sayılarıyla yazar. `len(...)` geçen satırlarda haritanın kenarında satır ve sütun sayısı görünür. Oynatırken harita kenarındaki `r = 1` gibi etiketler Piko'nun hangi değişkenlere göre durduğunu, alttaki cümle neden hareket ettiğini anlatır.
+
 Geçtiğin adımın kodu sonraki adımda `hazir.py` dosyasına girer. Altıncı adımdan sonra **Klasik** düğmesi, kodunu kaynaklarda göreceğin kısa sürümle yan yana gösterir.
 
 ## Kendi kodunu adım adım dene

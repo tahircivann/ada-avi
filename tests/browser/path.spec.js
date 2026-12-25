@@ -49,12 +49,12 @@ test('atlanan adımların yerine örnek çözüm gelir', async ({lab}) => {
 test('doldurulmamış boşluk ve eksik sınır açıkça anlatılır', async ({lab}) => {
   await lab.run();
   await lab.scrub(-1);
-  await expect(lab.desc).toContainText('Hücreye erişmeden önce satır ve sütun sınırlarını kontrol et.');
+  await expect(lab.desc).toContainText('karesini okumak istedi');
   await lab.click('#traceClose');
   await lab.click('#part2');
   await lab.run();
   await lab.scrub(-1);
-  await expect(lab.desc).toContainText('Henüz doldurmadığın bir ... var.');
+  await expect(lab.desc).toContainText('henüz doldurmadığın bir ... var');
 });
 
 test('adımlar yalnızca Kolay seviyenin ilk görevinde görünür', async ({lab}) => {

@@ -20,7 +20,7 @@ test('balonlar denizi, sınırı, işareti ve sayacı gösterir', async ({lab}) 
   await lab.write(counter('ada += 1', 'tara(grid, r, c)'));
   await lab.run();
   const seen = await lab.bubbles();
-  expect(seen).toEqual(expect.arrayContaining(['water:Deniz · 0', 'land:Kara · 1', 'good:İşaretlendi', 'good:Ada 3', 'good:Doğru · 3']));
+  expect(seen).toEqual(expect.arrayContaining(['water:Deniz · 0', 'land:Kara · 1', 'good:İşaretlendi · 1 → 0', 'good:Zaten gezildi', 'good:Ada 3', 'good:Doğru · 3']));
   expect(seen.some(s => s.startsWith('edge:Sınır'))).toBe(true);
   expect(seen.filter(s => /^(out|bad):/.test(s)), 'doğru kodda uyarı çıkmamalı').toEqual([]);
   await expect(lab.jump).toHaveText('Sonraki görev');
@@ -38,7 +38,7 @@ test('IndexError robotun baktığı yerde gösterilir', async ({lab}) => {
   await lab.run();
   expect(await lab.bubbles()).toContain('bad:IndexError · Satır 5');
   await expect(lab.heading).toHaveText('Satır 5 · IndexError');
-  await expect(lab.desc).toContainText(/^Hücreye erişmeden.*Kod \(0, 7\) konumuna bakıyordu/);
+  await expect(lab.desc).toContainText('Kod (0, 7) karesini okumak istedi. Haritada 7 sütun var, c en fazla 6 olabilir.');
 });
 
 test('eksi indeksle okuma uyarılır', async ({lab}) => {
