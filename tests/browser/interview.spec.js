@@ -111,20 +111,21 @@ test('Kolayda satırlar hazır ve açıklamalı, seviye arttıkça sayfa boşal�
   await expect(lab.topic).toContainText('Kod görevi 1 / 4');
 });
 
-test('Kolay yol boşluk doldurarak biter ve Orta seviyeye geçirir', async ({lab, page}) => {
-  const fills = [
-    [['...', 'len(grid[0])'], ['...', 'kara += 1']],
-    [['...', 'q.popleft()']],
-    [['...', '0 <= b < n'], ['...', "'1'"]],
-    [['...', '(x, y-1)'], ['...', '(x-1, y)']],
-    [['...', "grid[a][b] = '0'"], ['...', '(a, b)']],
-    [['...', 'q']],
-    [['...', 'ada += 1'], ['...', 'tara(grid, r, c)']],
-    [['...', 'gorulen.add((r, c))'], ['...', 'gorulen.add((a, b))'], ['...', 'set()'], ['...', 'tara(grid, r, c, gorulen)']],
-    [['...', 'n'], ['...', 'ada += 1'], ['...', "grid[r][c] = '0'"], ['...', 'q.popleft()'], ['...', "grid[a][b] = '0'"], ['...', 'q.append((a, b))'], ['...', 'ada']],
-  ];
-  await open(lab, 0);
-  for (const [i, list] of fills.entries()) {
+// Kolay'ın dokuz aşaması iki parça hâlinde denenir, yavaş makinede tek test süreye sığmaz.
+const fills = [
+  [['...', 'len(grid[0])'], ['...', 'kara += 1']],
+  [['...', 'q.popleft()']],
+  [['...', '0 <= b < n'], ['...', "'1'"]],
+  [['...', '(x, y-1)'], ['...', '(x-1, y)']],
+  [['...', "grid[a][b] = '0'"], ['...', '(a, b)']],
+  [['...', 'q']],
+  [['...', 'ada += 1'], ['...', 'tara(grid, r, c)']],
+  [['...', 'gorulen.add((r, c))'], ['...', 'gorulen.add((a, b))'], ['...', 'set()'], ['...', 'tara(grid, r, c, gorulen)']],
+  [['...', 'n'], ['...', 'ada += 1'], ['...', "grid[r][c] = '0'"], ['...', 'q.popleft()'], ['...', "grid[a][b] = '0'"], ['...', 'q.append((a, b))'], ['...', 'ada']],
+];
+const fillStages = async (lab, from, to) => {
+  for (let i = from; i < to; i++) {
+    const list = fills[i];
     await expect(lab.topic).toContainText(`Mülakat ${i + 1} / 9`);
     let code = await lab.editor.inputValue();
     for (const [gap, line] of list) { expect(code).toContain(gap); code = code.replace(gap, () => line); }
@@ -134,6 +135,18 @@ test('Kolay yol boşluk doldurarak biter ve Orta seviyeye geçirir', async ({lab
     await expect(lab.results).toContainText('Tüm testler geçti!');
     await lab.click('#nextLesson');
   }
+};
+
+test('Kolay yolda BFS boşluk doldurarak parça parça kurulur', async ({lab}) => {
+  await open(lab, 0);
+  await fillStages(lab, 0, 5);
+  await expect(lab.topic).toContainText('Mülakat 6 / 9');
+});
+
+test('Kolay yol boşluk doldurarak biter ve Orta seviyeye geçirir', async ({lab, page}) => {
+  await open(lab, 0);
+  await lab.click('#part16');
+  await fillStages(lab, 5, 9);
   await expect(page.locator('#difficulty')).toContainText('Orta');
   await expect(lab.topic).toContainText('Mülakat 1 / 5');
 });
