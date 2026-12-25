@@ -1,6 +1,7 @@
 // src/ altındaki kaynakları tek dosyalık, çevrimdışı çalışan index.html'e derler.
+// --check ile yazmaz, index.html'in kaynaklarla güncel olduğunu denetler.
 import {readFileSync, writeFileSync} from 'node:fs';
-import {gzipSync} from 'node:zlib';
+import {gunzipSync, gzipSync} from 'node:zlib';
 import {fileURLToPath} from 'node:url';
 import {buildSync} from 'esbuild';
 
@@ -43,5 +44,15 @@ const out = src('index.html')
   .replace('/*BUNDLE*/', () => bundle.replace(/<\/script/gi, '<\\/script'))
   .replace('</html>', () => '<!--\n' + licenses + '-->\n</html>');
 
-writeFileSync(root + 'index.html', out);
-console.log(`index.html yazıldı (${(Buffer.byteLength(out) / 1e6).toFixed(1)} MB)`);
+if (process.argv.includes('--check')) {
+  // gzip çıktısı işletim sistemine göre değişebilir, bu yüzden Python paketi açılıp karşılaştırılır.
+  const unpack = html => html.replace(/(id="pythonBits">)([^<]*)/, (_, tag, data) => tag + gunzipSync(Buffer.from(data, 'base64')).toString('latin1'));
+  if (unpack(readFileSync(root + 'index.html', 'utf8')) !== unpack(out)) {
+    console.error('index.html güncel değil. npm run build çalıştırıp sonucu commit et.');
+    process.exit(1);
+  }
+  console.log('index.html kaynaklarla aynı.');
+} else {
+  writeFileSync(root + 'index.html', out);
+  console.log(`index.html yazıldı (${(Buffer.byteLength(out) / 1e6).toFixed(1)} MB)`);
+}

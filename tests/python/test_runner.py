@@ -1,0 +1,116 @@
+import json
+import pathlib
+import subprocess
+import sys
+import textwrap
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'src'))
+import runner
+
+GRID = ['1110011', '1100111', '0100001', '0011100', '0011000']
+
+
+def grade(code, helper='', cases=None, task=0):
+    request = dict(code=textwrap.dedent(code), helper=helper, task=task, cases=cases or [dict(grid=GRID, expected=3)])
+    return json.loads(runner.grade(json.dumps(request)))
+
+
+def roles(code, name='ada_say'):
+    return runner.find_roles(textwrap.dedent(code), 'cozum.py')['cozum.py', name]
+
+
+class LearningSteps(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        out = subprocess.run(['node', str(ROOT / 'tests/python/steps.mjs')], capture_output=True, text=True, check=True)
+        cls.steps = {s['label']: s for s in json.loads(out.stdout)}
+
+    def passed(self, label, code):
+        step = self.steps[label]
+        checks = grade(code, step['helper'], step['cases'])['checks']
+        return len(checks) == len(step['cases']) and all(c['ok'] for c in checks)
+
+    def test_samples_pass_and_starters_fail(self):
+        self.assertEqual(len(self.steps), 5)
+        for label, step in self.steps.items():
+            with self.subTest(step=label):
+                self.assertTrue(self.passed(label, step['solution']))
+                self.assertFalse(self.passed(label, step['starter']))
+
+    def test_typical_mistakes_are_caught(self):
+        mistakes = {
+            'kara_mi': ["def kara_mi(grid, r, c):\n    return r < len(grid) and c < len(grid[0]) and grid[r][c] == '1'"],
+            'isaretle': ["def isaretle(grid, r, c):\n    for row in grid:\n        row[c] = '0'"],
+            'komsular': ['def komsular(r, c):\n    return [(r, c+1), (r, c+1), (r+1, c), (r+1, c)]',
+                         'def komsular(r, c):\n    return [(r+1, c+1), (r-1, c-1), (r+1, c), (r-1, c)]'],
+            'ilk tur': [self.steps['kuyruk']['solution']],
+            'kuyruk': [self.steps['ilk tur']['solution']],
+        }
+        for label, codes in mistakes.items():
+            for code in codes:
+                with self.subTest(step=label, code=code):
+                    self.assertFalse(self.passed(label, code))
+
+
+class VariableRoles(unittest.TestCase):
+    def test_names_come_from_usage(self):
+        code = '''
+            def ada_say(harita):
+                toplam = 0
+                bakilan = set()
+                for sat in range(len(harita)):
+                    for sut in range(len(harita[0])):
+                        if harita[sat][sut] == "1" and (sat, sut) not in bakilan:
+                            toplam += 1
+                            bekleyen = [(sat, sut)]
+                            bakilan.add((sat, sut))
+                            while bekleyen:
+                                p1, p2 = bekleyen.pop()
+                                for d1, d2 in ((0, 1), (1, 0), (0, -1), (-1, 0)):
+                                    k1, k2 = p1 + d1, p2 + d2
+                                    if 0 <= k1 < len(harita) and 0 <= k2 < len(harita[0]) and harita[k1][k2] == "1" and (k1, k2) not in bakilan:
+                                        bakilan.add((k1, k2))
+                                        bekleyen.append((k1, k2))
+                return toplam
+        '''
+        found = roles(code)
+        self.assertEqual(found['here'][:2], (('p1', 'p2'), ('sat', 'sut')))
+        self.assertEqual(found['near'][0], ('k1', 'k2'))
+        self.assertEqual((found['count'][0], found['queue'][0], found['seen'][0]), ('toplam', 'bekleyen', 'bakilan'))
+        check = grade(code)['checks'][0]
+        self.assertTrue(check['ok'])
+        self.assertEqual({s[2] for s in check['steps']} - {-1}, set(range(35)), 'robot bütün kareleri gezmeli')
+        self.assertEqual(max(s[4] for s in check['steps']), 3)
+
+    def test_row_and_column_order_follows_indexing(self):
+        code = '''
+            def git(g, y, x):
+                if y < 0 or x < 0 or y >= len(g) or x >= len(g[0]) or g[y][x] != "1":
+                    return
+                g[y][x] = "0"
+                for yy, xx in ((y+1, x), (y-1, x), (y, x+1), (y, x-1)):
+                    git(g, yy, xx)
+        '''
+        found = roles(code, 'git')
+        self.assertEqual(found['here'][0], ('y', 'x'))
+        self.assertNotIn(('x', 'y'), found['here'])
+        self.assertEqual(found['near'][0], ('yy', 'xx'))
+
+
+class Errors(unittest.TestCase):
+    def test_syntax_error_has_line(self):
+        self.assertEqual(grade('def ada_say(grid)\n    return 0')['syntax']['line'], 1)
+
+    def test_endless_loop_stops(self):
+        check = grade('def ada_say(grid):\n    while True:\n        pass')['checks'][0]
+        self.assertEqual(check['error']['name'], 'TimeoutError')
+        self.assertTrue(check['cut'])
+
+    def test_result_must_be_int(self):
+        self.assertFalse(grade('def ada_say(grid):\n    return 3.0')['checks'][0]['ok'])
+
+
+if __name__ == '__main__':
+    unittest.main()

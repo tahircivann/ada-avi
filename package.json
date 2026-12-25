@@ -3,11 +3,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "check": "node build.mjs --check",
+    "test": "npm run test:python && npm run test:browser",
+    "test:python": "python3 -B -m unittest discover -s tests/python",
+    "test:browser": "playwright test"
   },
   "devDependencies": {
     "@fontsource-variable/manrope": "5.3.2",
     "@fontsource/ibm-plex-mono": "5.3.2",
+    "@playwright/test": "1.66.1",
     "esbuild": "0.25.5",
     "pyodide": "0.27.5",
     "three": "0.169.0"
