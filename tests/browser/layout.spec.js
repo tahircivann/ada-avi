@@ -69,11 +69,14 @@ for (const [width, height] of [[1440, 900], [901, 690], [698, 757], [390, 844], 
       const frame = () => new Promise(done => requestAnimationFrame(done));
       const range = document.querySelector('#traceRange'), found = [], box = el => el.getBoundingClientRect();
       const hit = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+      const size = () => ['#deck', '#codeBox'].map(s => document.querySelector(s).offsetHeight).join();
+      let before = size();
       for (let i = 0; i <= Math.min(+range.max, 110); i++) {
         range.value = i;
         range.dispatchEvent(new Event('input'));
-        // Alttaki kartın boyu değişirse harita bir sonraki karede yeniden yerleşir.
-        await frame(); await frame();
+        // Alttaki kartın boyu değişirse harita bir sonraki karede yeniden yerleşir. Diğer adımlarda yerleşim hemen biter,
+        // kare beklemek ekran kartı olmayan CI'da testi dakikalarca uzatır.
+        if (size() !== before) { await frame(); await frame(); before = size(); }
         const named = [...document.querySelectorAll('#labels .axis.named')];
         const others = [...document.querySelectorAll('#labels .axis, #hud > *, #viewtools > .glass, #deck')].filter(el => el.offsetWidth);
         for (const a of named) for (const b of others) if (a !== b && hit(box(a), box(b))) found.push(`${i}: ${a.textContent} / ${b.id || b.textContent.trim().slice(0, 20)}`);
