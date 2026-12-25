@@ -60,3 +60,11 @@ Oyun Three.js, Pyodide, CPython, Manrope ve IBM Plex Mono kullanır. Lisans meti
 npm install
 npm run build
 ```
+
+Testler kurulu Chrome ve Python 3.12 ile çalışır:
+
+```bash
+npm test
+```
+
+`npm run check`, commit edilen `index.html` dosyasının `src/` ile aynı olduğunu denetler. GitHub Actions her pull request'te ikisini de çalıştırır.
