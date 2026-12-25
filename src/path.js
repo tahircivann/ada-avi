@@ -66,6 +66,8 @@ export const pathSteps=[
     sutun_ok = 0 <= c < len(grid[0])
     return satir_ok and sutun_ok and grid[r][c] == '1'`,
   detail:'Piko bir kareye bakmadan önce karenin haritada olduğundan emin olmalı. <code>r</code> ve <code>c</code> için sınırları yaz.',
+  job:'<code>True</code> döndür: kare haritanın içindeyse ve değeri <code>\'1\'</code> ise. Değilse <code>False</code>.',
+  hints:['Haritada 3 satır olsun. En küçük satır numarası kaçtır, en büyüğü kaçtır? 3 numaralı satır var mı?','Python iki sınırı tek satırda yazabilir: 0 <= x < 10. Alt sınır ilk satırın numarası, üst sınır satır sayısıdır. Sütun sayısını ilk satırın uzunluğu verir.'],
   hint:'Geçerli satırlar 0’dan başlar ve len(grid) değerinden küçüktür. satir_ok için 0 <= r < len(grid) yaz. Sütunda len(grid[0]) kullan.',
   why:'Önce sınır, sonra değer. and soldan sağa çalışır ve ilk yanlışta durur. Bu yüzden harita dışındaki bir kare için grid[r][c] hiç okunmaz.',
   more:'Harita dışındaki bir kareyi de kara saydın. Eksi indeks Python’da listenin sonundan okur. 0’dan küçük değerleri de ele.',less:'Bazı karaları kaçırdın. İlk satır ve sütun 0’dır, son satır len(grid) - 1’dir.',
@@ -76,6 +78,8 @@ export const pathSteps=[
   solution:`def isaretle(grid, r, c):
     grid[r][c] = '0'`,
   detail:'Piko’nun hafızası yok, yalnızca haritaya bakar. Gezdiği kareye <code>\'0\'</code> yaz. Bu “deniz oldu” değil, “buraya baktım” demek.',
+  job:'<code>(r, c)</code> karesini gezilmiş olarak işaretle. Değerini <code>\'0\'</code> yap.',
+  hints:['Piko bu kareye dönünce onu kara sanmamalı. Bunun için karede hangi değer durmalı?','Bir kareyi grid[r][c] ile okursun. Aynı yazımın sağına = koyarsan kareye yeni değer yazarsın. Değer sayı değil karakterdir, tırnak ister.'],
   hint:"grid[r][c] = '0' yaz. Değer sayı değil karakterdir, tırnakları unutma.",
   demo:[['İşaretlemezsen',['Piko A karesinde. Komşusu B kara, oraya gider.','B karesinde. Komşusu A hâlâ kara, geri döner.','A karesinde. Komşusu B hâlâ kara…','Hiç bitmez.']],['İşaretlersen',['Piko A karesini \'0\' yapar. Komşusu B kara, oraya gider.','B karesini \'0\' yapar. Komşusu A artık \'0\', oraya dönmez.','Gidecek kara kalmaz. Ada bitti.']]],
   why:'İşaret olmazsa Piko iki komşu kare arasında sonsuza kadar gidip gelir. Ziyaret edileni hatırlamak her harita gezisinin temelidir.',
@@ -95,6 +99,8 @@ export const pathSteps=[
     yukari = (r - 1, c)
     return [sag, sol, asagi, yukari]`,
   detail:'Bir karenin dört komşusu var. Sağ hazır. <code>sol</code>, <code>asagi</code> ve <code>yukari</code> konumlarını yaz.',
+  job:'<code>(r, c)</code> karesinin sağ, sol, alt ve üst komşusunu bir liste olarak döndür.',
+  hints:['Sağa giderken yalnızca c değişti. Aşağı giderken hangisi değişir, artar mı azalır mı?','Sol, sağın tersidir: r aynı kalır, c bir azalır. Aşağıda ve yukarıda c aynı kalır, r bir değişir.'],
   hint:'Satır aşağı indikçe büyür, sütun sağa gittikçe büyür. sol = (r, c - 1), asagi = (r + 1, c), yukari = (r - 1, c).',
   why:'komsular sınırı düşünmez, yalnızca dört konum üretir. Haritada olup olmadıklarını kara_mi kontrol eder. Her fonksiyonun tek bir işi olur.',
   more:'Fazladan komşu buldun. Aynı yönü iki kez yazmadığından ve çapraz gitmediğinden emin ol.',less:'Bir yön eksik veya yanlış. Her komşuda yalnızca r ya da c bir değişir.',
@@ -111,6 +117,8 @@ export const pathSteps=[
         if kara_mi(grid, kr, kc):
             isaretle(grid, kr, kc)`,
   detail:'İlk kareyi ve kara komşularını işaretle. Yazdığın üç fonksiyonu çağır. Adanın tamamı bitecek mi?',
+  job:'<code>(r, c)</code> karesini ve onun kara olan komşularını işaretle. Daha uzağa gitme.',
+  hints:['Piko önce durduğu kareyi, sonra yanındaki karaları işaretleyecek. Hangi fonksiyonun kareyi işaretliyor, hangisi komşuları veriyor?','isaretle iki kez geçer: bir kez ilk kare için, bir kez döngünün içinde komşu için. for satırı, komsular fonksiyonunun verdiği listeyi gezer.'],
   hint:'İlk satır isaretle(grid, r, c). Döngüde komsular(r, c) üzerinde gez. Komşu karaysa isaretle(grid, kr, kc) çağır.',
   why:'Bu sürüm bilerek eksik. Piko ilk karenin yanına bakar ama komşuların komşularını hatırlamaz. Eksikliği haritada görünce kuyruğun neden gerektiğini anlarsın.',
   more:'Bu adımda yalnızca ilk kare ve yanındaki karalar işaretlenmeli. Adanın kalanı sonraki adımın işi.',less:'İlk kareyi veya bir komşuyu işaretlemedin. isaretle iki yerde çağrılmalı.',
@@ -139,6 +147,8 @@ def tara(grid, r, c):
                 isaretle(grid, kr, kc)
                 bekleyenler.append((kr, kc))`,
   detail:'İşaretlediğin her komşu <code>bekleyenler</code> sırasına girsin. Sıra boşalana kadar baştaki kareyi al. Ada bitince Piko durur.',
+  job:'<code>(r, c)</code> karesinden başla ve adanın tamamını işaretle. Bekleyen kareleri <code>deque</code> içinde tut.',
+  hints:['Sırada bekleyen kare kalmayınca Piko ne yapmalı? Yeni gördüğü kareyi unutmamak için ne yapmalı?','Boş sıra while koşulunda yanlış sayılır, sıranın adını yazman yeter. popleft() baştaki kareyi çıkarır, append(...) sona ekler. Eklenen şey tek bir konumdur: (satır, sütun).'],
   hint:'while bekleyenler: sıra boşalınca durur. r, c = bekleyenler.popleft() baştaki kareyi alır. Yeni komşuyu bekleyenler.append((kr, kc)) ile ekle.',
   why:'Buna BFS denir. Kuyruk, görülen ama henüz çevresine bakılmamış kareleri tutar. Kareyi sıraya eklerken işaretlersen aynı kare iki kez beklemez.',
   more:'Başka bir adaya geçtin. Komşuyu eklemeden önce kara_mi ile kontrol et.',less:'Ada bitmeden durdun. İşaretlediğin her komşuyu bekleyenler sırasına da ekle.',
@@ -161,6 +171,8 @@ def tara(grid, r, c):
                 tara(grid, r, c)
     return ada`,
   detail:'Yeni bir kara bulunca <code>ada</code> sayacını bir artır, sonra <code>tara(grid, r, c)</code> ile o adanın tamamını işaretle.',
+  job:'Haritadaki adaları say ve sayıyı döndür. Bir adayı işaretlemek için hazır <code>tara</code> fonksiyonunu kullan.',
+  hints:['Yeni bir kara buldun. Kaç yeni ada eder? Aynı adanın diğer karelerini tekrar saymamak için ne yapmalısın?','x += 1 bir değişkeni bir artırır. Adanın tamamını işaretleyen fonksiyon hazir.py içinde, ona grid ve bulduğun kareyi ver.'],
   hint:'Önce ada += 1, sonra aynı girintide tara(grid, r, c) yaz. Tarama adayı işaretlediği için döngü aynı adayı yeniden saymaz.',
   why:'hazir.py içindeki bütün parçaları önceki adımlarda gördün. ada_say yalnızca yeni ada bulur, gezme işini tara yapar.',
   done:'Hepsini sen kurdun. Üstteki Klasik düğmesiyle aynı kodun kısa hâlini gör, sonra Piksel görevine geç.'}
