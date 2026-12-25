@@ -77,7 +77,11 @@ for (const [name, code, text] of mistakes) {
 
 test('boş bırakılan satır numarası ve amacıyla söylenir', async ({lab}) => {
   await lab.lastStep();
-  await lab.check();
+  await lab.run();
+  await expect(lab.heading).toHaveText('Satır 6, 7 hâlâ boş');
+  await expect(lab.desc).toContainText('Amaç: yeni bir ada bulduğunu saymak.');
+  await lab.run('#runAnyway');
+  await lab.click('#traceClose');
   await expect(lab.desc).toContainText('Satır 6, 7 hâlâ boş. Amaç: yeni bir ada bulduğunu saymak.');
 });
 

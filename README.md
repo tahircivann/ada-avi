@@ -25,10 +25,12 @@ Kod yazarken editörün altında, üzerinde durduğun satırın ne işe yaradı�
 
 Geçtiğin adımın kodu sonraki adımda `hazir.py` dosyasına girer. Altıncı adımdan sonra **Klasik** düğmesi, kodunu kaynaklarda göreceğin kısa sürümle yan yana gösterir.
 
+Geçtiğin her adımı **Şimdi sen yaz** ile boş sayfadan yeniden yazabilirsin. İlk kodun değişmez. **İpucu** üç basamaktır: önce bir soru, sonra gereken parça, en son kod. **Yolculuğum** denemelerini, ilk kodunla son kodunun farkını, düzelttiğin hataları ve ne kadar yardım aldığını gösterir. Günlük yalnızca tarayıcında durur.
+
 ## Kendi kodunu adım adım dene
 
 1. **Kolay** seviyesinin altıncı adımında ilk sarı `...` işaretini seç ve sayacı bir artıran satırı yaz. İkinci boşluğu şimdilik olduğu gibi bırak.
-2. **Çalıştır** ile Piko'yu izle veya **Sonucu gör** ile kaydın sonuna git. Sayaç neden ada sayısından büyük çıktı?
+2. **Çalıştır** kalan boşluğu hatırlatır. **Böyle çalıştır** ile Piko'yu izle veya **Sonucu gör** ile kaydın sonuna git. Sayaç neden ada sayısından büyük çıktı?
 3. Aynı grup ikinci kez sayıldıysa **Çift sayımı bul** düğmesi seni sayacın yeniden arttığı adıma götürür. Bu özellik `return` ile döndürdüğün sayacı ve izlenebilen hücre konumlarını kullanır.
 4. **Düzenle** ile koduna dön. Bu kez bağlı karaları işaretle ve **Çalıştır** ile tüm testleri yeniden dene.
 

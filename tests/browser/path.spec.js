@@ -47,12 +47,20 @@ test('atlanan adımların yerine örnek çözüm gelir', async ({lab}) => {
 });
 
 test('doldurulmamış boşluk ve eksik sınır açıkça anlatılır', async ({lab}) => {
+  // Boşluk varken Python çalışmaz, önce boş satırlar söylenir.
   await lab.run();
+  await expect(lab.heading).toHaveText('Satır 2, 3 hâlâ boş');
+  await expect(lab.results).toContainText('r geçerli bir satır mı?');
+  await expect(lab.count).toHaveText('– / 9');
+  expect(await lab.editor.evaluate(e => e.value.slice(e.selectionStart, e.selectionEnd))).toBe('...');
+  await lab.run('#runAnyway');
   await lab.scrub(-1);
+  await expect(lab.desc).toContainText('Satır 2, 3 hâlâ boş, hata bundan olabilir.');
   await expect(lab.desc).toContainText('karesini okumak istedi');
   await lab.click('#traceClose');
   await lab.click('#part2');
   await lab.run();
+  await lab.run('#runAnyway');
   await lab.scrub(-1);
   await expect(lab.desc).toContainText('henüz doldurmadığın bir ... var');
 });
