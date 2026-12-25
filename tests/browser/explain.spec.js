@@ -1,6 +1,6 @@
 import {test, expect, py, counter} from './lab.js';
-import {lineNote} from '../../src/explain.js';
-import {pathSteps, warmups} from '../../src/path.js';
+import {lineNote, lineAbove} from '../../src/explain.js';
+import {pathSteps, warmups, interview} from '../../src/path.js';
 
 /** Kaydın her adımındaki açıklamayı toplar. */
 const story = page => page.evaluate(() => {
@@ -95,13 +95,19 @@ test('fonksiyondan dönünce değişkenler yanlışlıkla değişmiş görünmez
 });
 
 test('öğrenme adımlarında açıklamasız satır yok', () => {
-  for (const step of [...pathSteps, ...warmups]) {
+  for (const step of [...pathSteps, ...warmups, ...interview.flat()]) {
     for (const code of [step.starter, step.solution, step.driver]) {
       const lines = code.split('\n');
       lines.forEach((line, i) => {
-        if (line.trim()) expect(lineNote(line, {rows: 3, cols: 4}, lines[i - 1]), line).toMatch(/^(?!Bu satır boş).+/);
+        if (line.trim()) expect(lineNote(line, {rows: 3, cols: 4}, lineAbove(lines, i)), line).toMatch(/^(?!Bu satır boş).+/);
       });
     }
+  }
+});
+
+test('Kolay mülakat yorumları kod alanına sığar', () => {
+  for (const step of interview[0]) for (const code of [step.starter, step.tail]) for (const line of (code || '').split('\n')) {
+    if (/^\s*#/.test(line)) expect(line.length, line).toBeLessThanOrEqual(54);
   }
 });
 

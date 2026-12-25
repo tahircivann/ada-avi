@@ -2,7 +2,6 @@
 import {test, expect, py} from './lab.js';
 
 const row = py('def satir_kara(grid, r):', '    # benim satırım', '    kac = 0', '    for i in range(len(grid[r])):', '        if grid[r][i] == "1":', '            kac += 1', '    return kac');
-const names = ['kare_oku', 'satir_say', 'sutun_say', 'satir_kara', 'kara_say'];
 const answers = ['return grid[r][c]', 'return len(grid)', 'return len(grid[0])', 'for c in range(len(grid[0])):', 'kara += satir_kara(grid, r)'];
 
 test('yeni oyuncu ısınmayla başlar, beş görev sırayla biter ve adımlara geçer', async ({lab, page}) => {
@@ -10,12 +9,12 @@ test('yeni oyuncu ısınmayla başlar, beş görev sırayla biter ve adımlara g
   await expect(lab.topic).toContainText('Isınma 1 / 5');
   for (let i = 0; i < 5; i++) {
     await expect(page.locator('#part' + (6 + i))).toHaveAttribute('aria-pressed', 'true');
-    // Sayfada örnek var ama fonksiyonun kendisi yok, cevap da görünmüyor.
+    // Örnek ve yorumlu iskelet var, cevap görünmüyor.
     const start = await lab.editor.inputValue();
-    expect(start).not.toMatch(/^\s*def /m);
+    expect(start).toMatch(/^# Örnek:[^]*^def /m);
     expect(start).not.toContain(answers[i]);
     await lab.run();
-    await expect(lab.heading).toHaveText(names[i] + ' henüz yok');
+    await expect(lab.heading).toContainText('hâlâ boş');
     if (i === 3) await lab.write(row);
     else await lab.writeSample();
     await lab.run();
@@ -37,7 +36,9 @@ test('yeni oyuncu ısınmayla başlar, beş görev sırayla biter ve adımlara g
   await lab.click('#toWarm');
   await lab.click('#part9');
   await expect(lab.editor).toHaveValue(/benim satırım/);
-  await expect(page.locator('#fromBlank')).toHaveCount(0);
+  // Geçilen ısınma boş sayfadan da yazılabilir.
+  await lab.click('#fromBlank');
+  await expect(lab.heading).toHaveText('Şimdi sen yaz: satir_kara');
 });
 
 test('eski ilerleme yerinde kalır ve ısınma kaldığı adımı bozmaz', async ({lab, page}) => {
@@ -101,7 +102,7 @@ test('ipucu önce sorar, kodu en son gösterir; yolculukta ısınma ayrı durur'
   }
   await lab.click('#journey');
   await expect(page.locator('#modal')).toContainText('Isınma · 0 / 5');
-  await expect(page.locator('#modal .trip')).toHaveCount(11);
+  await expect(page.locator('#modal .trip')).toHaveCount(30);
   await lab.click('#doNext');
   await expect(lab.topic).toContainText('Isınma 1 / 5');
 });

@@ -33,7 +33,7 @@ class LearningSteps(unittest.TestCase):
         return len(checks) == len(step['cases']) and all(c['ok'] for c in checks)
 
     def test_samples_pass_and_starters_fail(self):
-        self.assertEqual(len(self.steps), 10)
+        self.assertEqual(len(self.steps), 20)
         for label, step in self.steps.items():
             with self.subTest(step=label):
                 self.assertTrue(self.passed(label, step['solution']))

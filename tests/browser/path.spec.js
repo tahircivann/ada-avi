@@ -72,7 +72,7 @@ test('adımlar yalnızca Kolay seviyenin ilk görevinde görünür', async ({lab
   await lab.click('#lesson0');
   await lab.click('#difficulty');
   await lab.click('#rank1');
-  await expect(lab.path).toBeHidden();
+  await expect(lab.path.locator('button')).toHaveText(['Mülakat aşamaları 0/5']);
   await expect(lab.topic).toContainText('Kod görevi 1 / 4');
   await lab.click('#difficulty');
   await lab.click('#rank0');

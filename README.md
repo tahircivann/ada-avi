@@ -12,7 +12,7 @@ Piko ile 3B haritada birbirine bağlı kara gruplarını say. Bir hücreden yaln
 
 ## tara fonksiyonunu parça parça öğren
 
-Python'a yeni başlıyorsan önce **Isınma**: beş küçük fonksiyonu boş sayfadan yazarsın. Başlangıç kodundaki örnek, aynı yazımı başka bir problemde gösterir.
+Python'a yeni başlıyorsan önce **Isınma**: beş küçük fonksiyonu tamamlarsın. Üstteki örnek aynı yazımı başka bir problemde gösterir, yorumlar her satırın işini söyler. Geçince **Şimdi sen yaz** ile boş sayfadan yazabilirsin.
 
 1. `kare_oku` — `grid[r][c]` ile bir kareyi oku.
 2. `satir_say` — `len(grid)` ile satırları say.
@@ -36,6 +36,20 @@ Kod yazarken editörün altında, üzerinde durduğun satırın ne işe yaradı�
 Geçtiğin adımın kodu sonraki adımda `hazir.py` dosyasına girer. Altıncı adımdan sonra **Klasik** düğmesi, kodunu kaynaklarda göreceğin kısa sürümle yan yana gösterir.
 
 Geçtiğin her adımı **Şimdi sen yaz** ile boş sayfadan yeniden yazabilirsin. İlk kodun değişmez. **İpucu** üç basamaktır: önce bir soru, sonra gereken parça, en son kod. **Yolculuğum** denemelerini, ilk kodunla son kodunun farkını, düzelttiğin hataları ve ne kadar yardım aldığını gösterir. Günlük yalnızca tarayıcında durur.
+
+## Mülakat sorusunu baştan sona yaz
+
+**Mülakat** düğmesi aynı problemi (Number of Islands) yardımcı fonksiyonlar olmadan aşama aşama kurdurur:
+
+1. **Gez** — iç içe iki döngüyle karaları say.
+2. **Yayıl** — bir adayı BFS ile bitir.
+3. **Birleştir** — önceki kodunu ada sayan çözüme çevir.
+4. **Koru** — girdi matrisini değiştirmeden, `set` ile çöz.
+5. **Baştan sona** — bütün çözümü yaz.
+
+Aynı çözüm üç zorlukta durur. Kolay'da **Yayıl** beş küçük aşamaya bölünür (sıra, tek komşu, dört komşu, ekle, tekrarla). Her biri tek yeni fikir ekler, önceki satırlar soluk görünür. Kolay'da satırların çoğu hazırdır ve yorumlar her birini açıklar, sen boşlukları doldurursun. Orta'da yalnızca plan, Zor'da yalnızca soru vardır. Her seviyenin kodu ayrı saklanır.
+
+Geçtiğin her aşamada **Mülakatçı soruyor** karmaşıklık, işaretleme zamanı, özyineleme sınırı ve sınır durumları gibi konularda sorular sorar.
 
 ## Kendi kodunu adım adım dene
 

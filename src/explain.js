@@ -29,6 +29,13 @@ const blankNotes=[
 ];
 const lineNotes=[
  [/^from collections import/,'deque, iki ucundan da hızlı eleman alınabilen bir sıradır.'],
+ [/^if not \w+( or not \w+\[0\])?:/,'Harita boşsa bakılacak kare yok. Bu kontrol, grid[0] okunurken çıkacak hatayı önler.'],
+ [/^\w+\s*=\s*set\(\)$/,'Boş bir küme açar. Uğranan konumlar burada tutulur, harita değişmez.'],
+ [/^\w+\s*,\s*\w+\s*=\s*\w+\s*,\s*\w+\s*\+\s*1$/,'Sağdaki karenin konumu. Satır aynı kalır, sütun bir artar.'],
+ [/^return \w+\s*,\s*\w+$/,'Bir konumu geri verir: önce satır, sonra sütun.'],
+ [/^(\w+)\s*,\s*(\w+)\s*=\s*tara\(/,'tara fonksiyonunu çağırır ve verdiği konumu iki değişkene ayırır.'],
+ [/^(\w+)\s*=\s*tara\(/,'tara fonksiyonunu çağırır ve bekleyen kareleri saklar.'],
+ [/^\(\w+.*\),$/,'Üstteki satırın devamı. Sıradaki komşunun konumu.'],
  [/^def kare_oku/,'(r, c) karesinde yazan değeri verir: \'1\' ya da \'0\'.'],
  [/^def satir_say/,'Haritanın kaç satırı olduğunu verir.'],
  [/^def sutun_say/,'Haritanın kaç sütunu olduğunu verir.'],
@@ -91,12 +98,17 @@ function numbers(a,b){
  const all=Array.from({length:Math.max(0,b-a)},(_,i)=>a+i);
  return !all.length?'hiç değer yok':all.length>7?all.slice(0,3).join(', ')+', …, '+all.at(-1):all.join(', ');
 }
+/** i numaralı satırın üstündeki satır. Bölünmüş bir yorum tek yorum olarak birleşir. */
+export function lineAbove(lines,i){
+ let k=i;while(k>0&&/^\s*#/.test(lines[k-1]))k--;
+ return k<i?'# '+lines.slice(k,i).map(s=>s.trim().replace(/^#\s*/,'')).join(' '):lines[i-1]||'';
+}
 /** Satırın ne işe yaradığı. map={rows,cols} o anki haritanın boyutu, above üstteki satırdır. */
 export function lineNote(line,map=plainMap,above=''){
  const src=bare(line),remark=s=>(s.split('#')[1]||'').trim().replaceAll('İ','i').toLowerCase();
  if(src.includes('...')){
-  const own=remark(line)||(/^\s*#/.test(above)?remark(above):'');
-  const note=blankNotes.find(([re])=>re.test(own))?.[1]||(/^\s*def ada_say/.test(above)?wholeTask:'Bu satır boş. Üç noktanın yerine kodunu yaz.');
+  const from=line.includes('#')?line:/^\s*#/.test(above)?above:'',own=remark(from);
+  const note=blankNotes.find(([re])=>re.test(own))?.[1]||(/^\s*def ada_say/.test(above)?wholeTask:own?'Amaç: '+from.split('#')[1].trim():'Bu satır boş. Üç noktanın yerine kodunu yaz.');
   return typeof note==='function'?note(map):note;
  }
  if(!src)return line.trim()?'Bu bir not. Python # ile başlayan satırı çalıştırmaz.':'';

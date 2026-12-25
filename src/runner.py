@@ -26,8 +26,8 @@ QUEUES = ('q','stack','yigin','kuyruk','queue','todo')
 SEEN = ('seen','visited','gorulen','ziyaret')
 # Bu fonksiyonlar çağıranın baktığı kareyle çalışır. Robot yürümez, o kareye eğilir.
 LEAVES = ('kare_oku','kara_mi','isaretle')
-# Isınma adımlarında sayaç, ada_say yerine bu fonksiyonlarda durur.
-COUNTERS = ('satir_kara','kara_say')
+# Isınmada ve ara aşamalarda sayaç, ada_say yerine bu fonksiyonlarda durur.
+COUNTERS = ('satir_kara','kara_say','tara')
 NO_ROLES = dict(here=HERE,near=NEAR,count=('ada','count'),queue=QUEUES,seen=SEEN)
 
 def find_roles(source, filename):
@@ -72,6 +72,9 @@ def find_roles(source, filename):
                 for t,v in parts:
                     if name(t) and isinstance(v,ast.BinOp) and isinstance(v.op,(ast.Add,ast.Sub)) and name(t) not in {name(x) for x in ast.walk(v)}:
                         shifted.add(name(t))
+                # a, b = x, y + 1: satır aynı kalsa da ikisi birlikte komşuyu gösterir.
+                if pair and set(pair)&shifted and isinstance(value,ast.Tuple) and not set(pair)&{name(x) for x in ast.walk(value)}:
+                    shifted.update(pair)
         # grid[y][x] kullanan kodda satır y'dir. Sırayı indeksleme belirler.
         popped=[p[::-1] if p[::-1] in indexed and p not in indexed else p for p in popped]
         used=indexed+passed
