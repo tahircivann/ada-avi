@@ -98,6 +98,29 @@ class VariableRoles(unittest.TestCase):
         self.assertNotIn(('x', 'y'), found['here'])
         self.assertEqual(found['near'][0], ('yy', 'xx'))
 
+    def test_popped_pair_is_current_cell_even_if_never_indexed(self):
+        for take in ('pop', 'popleft'):
+            with self.subTest(take=take):
+                found = roles(f'''
+                    def gez(g, sira):
+                        while sira:
+                            a, b = sira.{take}()
+                            for m, n in ((a+1, b), (a, b+1)):
+                                g[m][n] = "0"
+                ''', 'gez')
+                self.assertEqual(found['here'][0], ('a', 'b'))
+                self.assertEqual(found['near'][0], ('m', 'n'))
+                self.assertEqual(found['queue'][0], 'sira')
+
+    def test_popped_x_y_is_read_as_row_y_column_x(self):
+        code = '''
+            def gez(g, sira):
+                while sira:
+                    x, y = sira.pop()
+                    g[y][x] = "0"
+        '''
+        self.assertEqual(roles(code, 'gez')['here'][0], ('y', 'x'))
+
 
 class Errors(unittest.TestCase):
     def test_syntax_error_has_line(self):
