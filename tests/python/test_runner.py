@@ -39,6 +39,20 @@ class LearningSteps(unittest.TestCase):
                 self.assertTrue(self.passed(label, step['solution']))
                 self.assertFalse(self.passed(label, step['starter']))
 
+    def test_call_is_recorded_before_its_effect(self):
+        step = self.steps['kuyruk']
+        rows = grade(step['solution'], step['helper'], step['cases'])['checks'][0]['steps']
+        calls = [i for i, s in enumerate(rows) if s[19] and s[19][0] == 'isaretle']
+        self.assertTrue(calls)
+        for i in calls:
+            r, c = rows[i][19][1]
+            cell = r * len(step['cases'][0]['grid'][0]) + c
+            self.assertNotIn(cell, rows[i][6], 'çağrı anında kare henüz işaretsiz olmalı')
+            self.assertIn(cell, rows[i + 1][6])
+            self.assertEqual(rows[i + 1][15], 'isaretle')
+        # isaretle içindeyken bakılan kare, çağıran fonksiyondaki adıyla bildirilir.
+        self.assertIn(['kr', 'kc'], [s[13][:2] for s in rows if s[15] == 'isaretle' and s[13]])
+
     def test_typical_mistakes_are_caught(self):
         mistakes = {
             'kara_mi': ["def kara_mi(grid, r, c):\n    return r < len(grid) and c < len(grid[0]) and grid[r][c] == '1'"],

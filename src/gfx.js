@@ -411,7 +411,10 @@ export function createWorld(stage,onPick){
  const bubble=document.createElement('div');bubble.id='robotSay';bubble.hidden=true;
  const axis=[],rulers=[],overlay=[],roots=[],markers=[],pos=[],decor=[];
  let world,info,ev,sz=1,yaw=.44,tilt=.756,w=0,h=0,ratio=1,selected=-1,drag=null,mat=false,dirty=true,last=0;
- let from=v(0,0,0),to=v(0,0,0),moving=0,centerY=0,focusID=-1,spotKey='',shaking=0,measure='';
+ let from=v(0,0,0),to=v(0,0,0),moving=0,centerY=0,focusID=-1,spotKey='',shaking=0,measure='',target=null;
+ // Piko'dan baktığı kareye uzanan ışık.
+ const ray3=new T.Mesh(new T.BoxGeometry(.075,.03,1),new T.MeshBasicMaterial({transparent:true,opacity:.85,depthWrite:false}));ray3.visible=false;scene.add(ray3);
+ const rayColors={land:'#ffef60',water:'#5fb0ff',good:'#3df0b8',edge:'#e3eef4',out:'#ff9a3c',bad:'#ff5a3c'};
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const needle=document.getElementById('needle');
  function configure(){
@@ -428,8 +431,7 @@ export function createWorld(stage,onPick){
   camera.left=-w/2/ratio;camera.right=-camera.left;camera.top=centerY/ratio;camera.bottom=-(h-centerY)/ratio;
   camera.position.set(si*Math.cos(tilt),Math.sin(tilt),co*Math.cos(tilt)).multiplyScalar(23);camera.lookAt(0,0,0);camera.updateProjectionMatrix();camera.updateMatrixWorld();
   needle.style.transform='rotate('+(-yaw)+'rad)';
-  const screen=p=>{const a=p.clone().project(camera);return [(a.x+1)*w/2,(1-a.y)*h/2]};
-  const spots=axis.map(({el,p})=>{const [x,y]=screen(p);el.style.transform='translate('+x.toFixed(2)+'px,'+y.toFixed(2)+'px) translate(-50%,-50%)';return [x,y]});
+  const spots=placeAxis();
   // Etiket, numaraları örtmesin diye haritanın ortasından dışarı doğru itilir.
   const [cx,cy]=screen(v(0,.02,0));
   rulers.forEach(({el,p})=>{
@@ -444,6 +446,29 @@ export function createWorld(stage,onPick){
    el.style.transform='translate('+rx.toFixed(2)+'px,'+ry.toFixed(2)+'px) translate(-50%,-50%)';
   });
   dirty=true;
+ }
+ const screen=p=>{const a=p.clone().project(camera);return [(a.x+1)*w/2,(1-a.y)*h/2]};
+ // Numaralar yerinde durur. Değişken adı yazan etiketler numaraları, düğmeleri ve birbirini örtmeyen en yakın boş yere itilir.
+ function placeAxis(){
+  // Harita küçükken etiketler de küçülür.
+  lbl.classList.toggle('small',ratio<62);
+  const spots=axis.map(o=>screen(o.p)),put=(o,x,y)=>o.el.style.transform='translate('+x.toFixed(2)+'px,'+y.toFixed(2)+'px) translate(-50%,-50%)';
+  const size=axis.map(o=>[o.el.offsetWidth/2,o.el.offsetHeight/2]),named=o=>o.el.classList.contains('named'),taken=[];
+  const hud=document.getElementById('hud'),tools=document.getElementById('viewtools'),deck=document.getElementById('deck').offsetTop;
+  for(const box of [hud,tools])if(!box.hidden)for(const c of box.children)if(c.offsetWidth)taken.push([box.offsetLeft+c.offsetLeft+c.offsetWidth/2,box.offsetTop+c.offsetTop+c.offsetHeight/2,c.offsetWidth/2,c.offsetHeight/2]);
+  axis.forEach((o,i)=>{if(!named(o)){put(o,...spots[i]);taken.push([...spots[i],...size[i]])}});
+  axis.forEach((o,i)=>{
+   if(!named(o))return;
+   const [x,y]=spots[i],[hw,hh]=size[i],q=screen(o.p.clone().add(o.kind==='c'?v(0,0,1):v(-1,0,0))),d=Math.hypot(q[0]-x,q[1]-y)||1,dx=(q[0]-x)/d,dy=(q[1]-y)/d;
+   let best=[x,y],cost=Infinity;
+   for(let out=-60;out<=150;out+=5)for(let side=-120;side<=120;side+=10){
+    const c=(out<0?-2*out:out)+Math.abs(side)*1.3,a=x+dx*out-dy*side,b=y+dy*out+dx*side;
+    if(c>=cost||a-hw<4||a+hw>w-4||b-hh<4||b+hh>deck-4||taken.some(([s,t,p,r])=>Math.abs(a-s)<hw+p+2&&Math.abs(b-t)<hh+r+2))continue;
+    best=[a,b];cost=c;
+   }
+   put(o,...best);taken.push([...best,hw,hh]);
+  });
+  return spots;
  }
  function resize(){
   w=el.clientWidth;h=el.clientHeight;
@@ -570,15 +595,16 @@ export function createWorld(stage,onPick){
   resize();
  }
  function setEvent(e,jump=false){
-  ev=e;const {base,n}=info;
+  ev=e;target=null;const {base,n}=info;
   const t=e.robot>=0?e.robot:e.current>=0?e.current:e.focus>=0?e.focus:e.type==='setup'?Math.max(0,base.indexOf('1')):-1;
   unit.visible=t>=0&&!!pos[t];
   if(unit.visible){
    // Komşuya bakarken robot o yöne eğilir. Hedef harita dışında da olabilir.
    const look=e.peek&&(pos[e.peek.cell]||v(clamp(e.peek.c,-1,n)-(n-1)/2,ground+.032,clamp(e.peek.r,-1,info.m)-(info.m-1)/2));
+   target=look||null;
    const key=t+(look?':'+look.x+','+look.z:'');
    if(key!==spotKey){
-    spotKey=key;from.copy(unit.position);to.copy(pos[t]);if(look)to.lerp(look,.46);moving=performance.now();
+    spotKey=key;from.copy(unit.position);to.copy(pos[t]);if(look)to.lerp(look,.14);moving=performance.now();
     if(jump||focusID<0||reduce){unit.position.copy(to);from.copy(to);moving=0}
    }
    ring.scale.setScalar(base[t]==='1'?.936:1);
@@ -602,6 +628,7 @@ export function createWorld(stage,onPick){
    o.el.classList.toggle('current',on);o.el.classList.toggle('named',names.length>0);
    o.el.textContent=names.length?names.join(', ')+' = '+o.text:o.text;
   });
+  placeAxis();
   overlay.forEach((plane,i)=>{
    const visited=e.seen.includes(i),wait=!e.order.includes(i);
    plane.visible=visited;
@@ -646,14 +673,26 @@ export function createWorld(stage,onPick){
    let a=Math.sin(t*1.6+s.userData.offset),z=s.userData.s*Math.max(0,(a-.46)*2);
    s.visible=z>0;s.quaternion.copy(camera.quaternion);s.scale.set(z*.75,z,1);
   });
+  ray3.visible=!!target&&unit.visible;
+  if(ray3.visible){
+   const a=unit.position.clone();a.y+=.5;const b=target.clone();b.y+=.08;
+   ray3.position.lerpVectors(a,b,.5);ray3.lookAt(b);ray3.scale.z=a.distanceTo(b);ray3.material.color.set(rayColors[ev.say?.kind]||'#ffffff');
+  }
   renderer.render(scene,camera);
   if(!bubble.hidden){
-   const p=unit.position.clone();p.y+=1.2;p.project(camera);
+   // Balon, olayın geçtiği karede durur. Alttaki kareye bakarken Piko'yu örtmesin diye karenin altına iner.
+   const low=!!target&&target.clone().project(camera).y<unit.position.clone().project(camera).y-.01;
+   const p=(target||unit.position).clone();p.y+=target?low?-.05:.45:1.2;p.project(camera);
    const half=bubble.offsetWidth/2+6;
-   let bx=clamp((p.x+1)*w/2,half,Math.max(half,w-half));const by=Math.max(34,(1-p.y)*h/2);
+   let bx=clamp((p.x+1)*w/2,half,Math.max(half,w-half));let by=Math.max(34,(1-p.y)*h/2);
+   if(low)by=Math.min(by+bubble.offsetHeight+20,document.getElementById('deck').offsetTop-6);
    // Üstteki panellerin altında kalacaksa balon yana kayar.
    const hud=document.getElementById('hud'),left=hud.offsetLeft+hud.firstElementChild.offsetWidth,right=hud.offsetLeft+hud.lastElementChild.offsetLeft;
-   if(by-bubble.offsetHeight<hud.offsetTop+hud.offsetHeight){if(bx-half<left)bx=left+half;else if(bx+half>right)bx=Math.max(left+half,right-half)}
+   if(by-bubble.offsetHeight<hud.offsetTop+hud.offsetHeight){
+    // Panellerin arasına sığmıyorsa balon Piko'nun altına iner.
+    if(right-left<2*half){if(bx-half<left||bx+half>right)by=Math.max(hud.offsetTop+hud.offsetHeight+8,(1-unit.position.clone().project(camera).y)*h/2+16)+bubble.offsetHeight}
+    else bx=clamp(bx,left+half,right-half);
+   }
    bubble.style.transform='translate('+bx.toFixed(1)+'px,'+by.toFixed(1)+'px) translate(-50%,-100%)';
   }
  }

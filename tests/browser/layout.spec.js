@@ -56,3 +56,35 @@ for (const [width, height] of [[1440, 900], [901, 690], [768, 980], [390, 844], 
     await expect.poll(covered).toEqual([2, []]);
   });
 }
+
+for (const [width, height] of [[1440, 900], [901, 690], [698, 757], [390, 844], [320, 568]]) {
+  test(`adım adım ilerlerken etiketler ayrı, vurgulanan satır görünür (${width}px)`, async ({lab, page}) => {
+    await page.setViewportSize({width, height});
+    await lab.lastStep();
+    await lab.writeSample();
+    await lab.run('#debug');
+    // Sayfa oyunun başına kayana kadar bekler.
+    if (width <= 900) await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('#root, main').getBoundingClientRect().top))).toBeLessThan(2);
+    const problems = await page.evaluate(async () => {
+      const frame = () => new Promise(done => requestAnimationFrame(done));
+      const range = document.querySelector('#traceRange'), found = [], box = el => el.getBoundingClientRect();
+      const hit = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+      const size = () => ['#deck', '#codeBox'].map(s => document.querySelector(s).offsetHeight).join();
+      let before = size();
+      for (let i = 0; i <= Math.min(+range.max, 110); i++) {
+        range.value = i;
+        range.dispatchEvent(new Event('input'));
+        // Alttaki kartın boyu değişirse harita bir sonraki karede yeniden yerleşir. Diğer adımlarda yerleşim hemen biter,
+        // kare beklemek ekran kartı olmayan CI'da testi dakikalarca uzatır.
+        if (size() !== before) { await frame(); await frame(); before = size(); }
+        const named = [...document.querySelectorAll('#labels .axis.named')];
+        const others = [...document.querySelectorAll('#labels .axis, #hud > *, #viewtools > .glass, #deck')].filter(el => el.offsetWidth);
+        for (const a of named) for (const b of others) if (a !== b && hit(box(a), box(b))) found.push(`${i}: ${a.textContent} / ${b.id || b.textContent.trim().slice(0, 20)}`);
+        const live = document.querySelector('#under .live'), code = box(document.querySelector('#codeBox'));
+        if (live) { const r = box(live); if (r.top < code.top - 1 || r.bottom > Math.min(code.bottom, innerHeight) + 1) found.push(`${i}: satır görünmüyor`); }
+      }
+      return found;
+    });
+    expect(problems).toEqual([]);
+  });
+}

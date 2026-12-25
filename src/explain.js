@@ -104,6 +104,10 @@ export function narrate(t,p,{home=p,n,base,terms,unit,groups,wraps}){
  const src=bare(t.src),at=i=>'('+Math.floor(i/n)+', '+i%n+')',xy=o=>'('+o.r+', '+o.c+')';
  const say=(kind,text)=>({kind,text});
  if(src.includes('...')||t.thrown)return null;
+ if(t.call){
+  const [fn,args]=t.call,cell=args.length===2?'('+args.join(', ')+')':'';
+  return say('call',fn==='isaretle'&&cell?cell+' karesi işaretlenecek. Kod isaretle fonksiyonuna giriyor.':fn==='tara'&&cell?'tara başlıyor. '+cell+' karesinden bağlı bütün karelere yayılacak.':fn==='kara_mi'&&cell?cell+' kara mı? Cevabı kara_mi verecek.':fn==='komsular'&&cell?cell+' karesinin dört komşusu isteniyor.':fn+(cell||args.length?'('+args.join(', ')+')':'')+' çağrılıyor.');
+ }
  const q0=home?.q||[],same=home&&home.qname===t.qname;
  const land=i=>base[i]==='1',seen=i=>t.seen.includes(i);
  const now=t.entered===true?' Koşul doğru, kod içeri giriyor.':t.entered===false?' Koşul yanlış, kod burayı atlıyor.':'';

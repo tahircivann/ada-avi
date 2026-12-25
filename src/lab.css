@@ -351,6 +351,9 @@
 @media(max-width:900px){
  .stepping-code:not(.full) #stage{height:clamp(440px,54dvh,640px)}
  .stepping-code #labTitle{display:none}
+ /* Harita ve kod aynı ekrana sığar. Böylece vurgulanan satır sayfayı kaydırmadan görünür. */
+ .stepping-code:not(.full) #studio{height:auto}
+ .stepping-code:not(.full) #codeBox{flex:none;min-height:0;height:max(84px,100dvh - clamp(440px,54dvh,640px) - 43px - var(--head))}
 }
 @media(max-width:480px){
  #tracebar #traceIndex{display:none}
@@ -384,6 +387,8 @@
 @media(max-width:480px){#modal .demo{grid-template-columns:1fr}}
 @media(max-height:715px) and (min-width:901px){#lineNote{min-height:44px;padding-block:5px;font-size:12px}}
 @media(max-width:480px){#labels .axis.named{font-size:9px;padding:1px 4px}}
+#labels.small .axis{font-size:10px}
+#labels.small .axis.named{font-size:10px;padding:1px 4px;border-radius:5px}
 #whyStep{margin-right:10px}
 #labels .ruler{display:flex;flex-direction:column;align-items:center;padding:5px 10px;border-radius:9px;background:#10273ce8;color:#ffd98f;font-size:13px;line-height:1.3;white-space:nowrap}
 #labels .ruler[hidden]{display:none}
