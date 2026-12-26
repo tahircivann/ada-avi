@@ -29,19 +29,22 @@ class LearningSteps(unittest.TestCase):
 
     def passed(self, label, code):
         step = self.steps[label]
-        checks = grade(code, step['helper'], step['cases'])['checks']
+        checks = grade(code, step['helper'], step['cases']).get('checks', [])
         return len(checks) == len(step['cases']) and all(c['ok'] for c in checks)
 
     def test_samples_pass_and_starters_fail(self):
-        self.assertEqual(len(self.steps), 20)
+        self.assertEqual(len(self.steps), 21)
         for label, step in self.steps.items():
             with self.subTest(step=label):
                 self.assertTrue(self.passed(label, step['solution']))
                 self.assertFalse(self.passed(label, step['starter']))
 
     def test_call_is_recorded_before_its_effect(self):
-        step = self.steps['kuyruk']
-        rows = grade(step['solution'], step['helper'], step['cases'])['checks'][0]['steps']
+        # Oyuncu kendi yardımcı fonksiyonlarını yazabilir. isaretle, çağıranın baktığı karede izlenir.
+        step = self.steps['tekrarla1']
+        code = step['solution'].replace("grid[a][b] = '0'", 'isaretle(grid, a, b)')
+        code += "\n\ndef isaretle(grid, r, c):\n    grid[r][c] = '0'"
+        rows = grade(code, step['helper'], step['cases'])['checks'][0]['steps']
         calls = [i for i, s in enumerate(rows) if s[19] and s[19][0] == 'isaretle']
         self.assertTrue(calls)
         for i in calls:
@@ -51,7 +54,15 @@ class LearningSteps(unittest.TestCase):
             self.assertIn(cell, rows[i + 1][6])
             self.assertEqual(rows[i + 1][15], 'isaretle')
         # isaretle içindeyken bakılan kare, çağıran fonksiyondaki adıyla bildirilir.
-        self.assertIn(['kr', 'kc'], [s[13][:2] for s in rows if s[15] == 'isaretle' and s[13]])
+        self.assertIn(['a', 'b'], [s[13][:2] for s in rows if s[15] == 'isaretle' and s[13]])
+
+    def test_split_for_header_never_shows_stale_neighbour(self):
+        step = self.steps['tekrarla1']
+        rows = grade(step['solution'], step['helper'], step['cases'])['checks'][0]['steps']
+        looks = [(s[7]['x'], s[7]['y'], *s[13][2:]) for s in rows if s[13] and s[7].get('x') is not None and s[1] == 9 and not s[0]]
+        self.assertTrue(looks)
+        for x, y, a, b in looks:
+            self.assertEqual(abs(a - x) + abs(b - y), 1)
 
     def test_warmup_counter_is_followed_only_in_own_code(self):
         def counts(label):
@@ -59,17 +70,26 @@ class LearningSteps(unittest.TestCase):
             return [s[4] for s in grade(step['solution'], step['helper'], step['cases'])['checks'][0]['steps']]
         self.assertEqual(max(counts('satir_kara')), 4)
         self.assertEqual(sorted(set(counts('kara_say'))), [0, 2, 4, 5])
-        # Kuyruk adımının hazir.py dosyasındaki kara_say, ekrandaki sayacı oynatmamalı. Yalnızca sonuç görünür.
-        self.assertEqual(set(counts('kuyruk')), {0, self.steps['kuyruk']['cases'][0]['expected']})
+        # BFS aşamasının hazir.py dosyasındaki kara_say, ekrandaki sayacı oynatmamalı. Yalnızca sonuç görünür.
+        self.assertEqual(set(counts('tekrarla1')), {0, self.steps['tekrarla1']['cases'][0]['expected']})
 
     def test_typical_mistakes_are_caught(self):
+        bfs, dfs, buggy = (self.steps[k] for k in ('yorumdan1', 'dfs1', 'hata bul1'))
+        edge, side, mark = ('0 <= b <= n', '0 <= b < n'), ('(x, y+1), (x, y+1)', '(x, y+1), (x, y-1)'), ('q.append((a, b))', "grid[a][b] = '0'\n                    q.append((a, b))")
+        def fixed(*pairs):
+            code = buggy['starter']
+            for old, new in pairs:
+                self.assertIn(old, code)
+                code = code.replace(old, new)
+            return code
+        self.assertTrue(self.passed('hata bul1', fixed(edge, side, mark)))
         mistakes = {
-            'kara_mi': ["def kara_mi(grid, r, c):\n    return r < len(grid) and c < len(grid[0]) and grid[r][c] == '1'"],
-            'isaretle': ["def isaretle(grid, r, c):\n    for row in grid:\n        row[c] = '0'"],
-            'komsular': ['def komsular(r, c):\n    return [(r, c+1), (r, c+1), (r+1, c), (r+1, c)]',
-                         'def komsular(r, c):\n    return [(r+1, c+1), (r-1, c-1), (r+1, c), (r-1, c)]'],
-            'ilk tur': [self.steps['kuyruk']['solution']],
-            'kuyruk': [self.steps['ilk tur']['solution']],
+            # Üç hatadan biri bile kalırsa aşama geçilmez.
+            'hata bul1': [fixed(edge, side), fixed(edge, mark), fixed(side, mark)],
+            # Alt sınır unutulursa eksi indeks haritanın öbür ucundan okur.
+            'yorumdan1': [bfs['solution'].replace('0 <= a < m', 'a < m'), bfs['solution'].replace('while q:', 'if q:'), bfs['solution'].replace("== '1'", '== 1')],
+            'dfs1': [dfs['solution'].replace("    grid[r][c] = '0'\n", ''), dfs['solution'].replace('    tara(grid, r, c - 1)\n', ''),
+                     dfs['solution'].replace('0 <= r < m', 'r < m')],
         }
         for label, codes in mistakes.items():
             for code in codes:

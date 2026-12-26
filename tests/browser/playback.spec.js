@@ -1,6 +1,6 @@
 import {test, expect, py, counter} from './lab.js';
 
-test.beforeEach(({lab}) => lab.lastStep());
+test.beforeEach(({lab}) => lab.openTask());
 
 test.describe('hareketli sahne', () => {
   test.use({contextOptions: {reducedMotion: 'no-preference'}});

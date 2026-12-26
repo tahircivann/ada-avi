@@ -1,7 +1,7 @@
 // Öğrenme adımlarını test_runner.py için JSON olarak yazar.
-import {pathSteps, warmups, interview} from '../../src/path.js';
+import {warmups, interview} from '../../src/path.js';
 
-const all = [...pathSteps, ...warmups, ...interview.flat()];
+const all = [...warmups, ...interview.flat()];
 
 console.log(JSON.stringify(all.filter(s => s.cases).map(s => ({
   label: s.label + (interview.findIndex(rows => rows.includes(s)) + 1 || ''), starter: s.starter, solution: s.solution,

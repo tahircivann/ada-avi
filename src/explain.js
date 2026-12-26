@@ -36,6 +36,10 @@ const lineNotes=[
  [/^(\w+)\s*,\s*(\w+)\s*=\s*tara\(/,'tara fonksiyonunu çağırır ve verdiği konumu iki değişkene ayırır.'],
  [/^(\w+)\s*=\s*tara\(/,'tara fonksiyonunu çağırır ve bekleyen kareleri saklar.'],
  [/^\(\w+.*\),$/,'Üstteki satırın devamı. Sıradaki komşunun konumu.'],
+ [/^return$/,'Fonksiyon burada biter. Piko, bu kareyi soran satıra geri döner.'],
+ [/^(if|elif) not .*0\s*<=/,'Kare haritanın dışındaysa alttaki return çalışır ve fonksiyon hemen biter.'],
+ [/^(if|elif) .*\]\s*!=\s*['"]1/,"Kare '1' değilse, yani deniz veya işaretliyse, fonksiyon hemen biter."],
+ [/^tara\(.*[+-]\s*1\s*[,)]/,'Aynı işi komşu kare için yapar. O taraf tamamen bitince Piko bu kareye döner.'],
  [/^def kare_oku/,'(r, c) karesinde yazan değeri verir: \'1\' ya da \'0\'.'],
  [/^def satir_say/,'Haritanın kaç satırı olduğunu verir.'],
  [/^def sutun_say/,'Haritanın kaç sütunu olduğunu verir.'],
@@ -136,6 +140,7 @@ export function narrate(t,p,{home=p,n,base,terms,unit,groups,wraps}){
  const now=t.entered===true?' Koşul doğru, kod içeri giriyor.':t.entered===false?' Koşul yanlış, kod burayı atlıyor.':'';
  if(/^return\b/.test(src)&&t.ret&&t.ret!=='?'){
   const all=!/\b(or|not|if)\b/.test(src)&&/\band\b/.test(src),bool=t.ret==='True'||t.ret==='False';
+  if(t.ret==='None')return say('return',t.fn+' bu kare için bitti. Piko, onu çağıran satıra dönüyor.');
   return say('return',t.fn+' cevabını verdi: '+t.ret+'.'+(all&&bool?t.ret==='True'?' Bütün koşullar doğru.':' Koşullardan en az biri yanlış.':''));
  }
  if(p&&t.count>p.count){

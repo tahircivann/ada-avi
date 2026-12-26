@@ -30,8 +30,8 @@ class Lab {
 
   click(selector) { return this.page.locator(selector).click(); }
 
-  /** Kolay seviyenin son adımı: tara hazır, ada_say yazılır. */
-  lastStep() { return this.click('#part5'); }
+  /** Kolay seviyenin kısa görevi: tara hazır, ada_say yazılır. */
+  openTask() { return this.click('#toTask'); }
 
   async write(code) { await this.editor.fill(code); }
 
@@ -97,8 +97,8 @@ export const test = base.extend({
     page.on('request', r => { if (/^https?:/.test(r.url())) problems.push('Ağ isteği: ' + r.url()); });
     await page.goto(page_url);
     await expect(page.locator('#heading')).not.toBeEmpty();
-    // İlk açılış ısınmadır. Diğer testler altı adımın ilkinden başlar.
-    await page.locator('#toSteps').click();
+    // İlk açılış ısınmadır. Diğer testler mülakatın ilk aşamasından başlar.
+    await page.locator('#toTalk').click();
     await use(new Lab(page));
     expect(problems, 'Oyun hatasız ve çevrimdışı çalışmalı').toEqual([]);
   },

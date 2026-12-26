@@ -1,15 +1,17 @@
 // Kademeli ipucu, boş sayfadan yazma turu ve öğrenme günlüğü.
 import {test, expect, py, WIDTHS} from './lab.js';
 
-const good = py('def isaretle(grid, r, c):', '    grid[r][c] = "0"');
-const landRight = py('def kara_mi(grid, r, c):', '    return 0 <= r < len(grid) and 0 <= c < len(grid[0]) and grid[r][c] == "1"');
-const landWrong = py('def kara_mi(grid, r, c):', '    return grid[r][c] == "1"');
+const good = py('def satir_say(grid):', '    return len(grid)');
+const loops = cols => py('def ada_say(grid):', '    kara = 0', '    for r in range(len(grid)):', `        for c in range(${cols}):`, '            if grid[r][c] == "1":', '                kara += 1', '    return kara');
+const landRight = loops('len(grid[0])'), landWrong = loops('9');
 const modal = page => page.locator('#modal');
 const trip = (page, i) => page.locator('#trip' + i);
 
 test('ipucu önce sorar, kodu en son gösterir', async ({lab, page}) => {
-  for (let i = 0; i < 6; i++) {
-    await lab.click('#part' + i);
+  // Kolay'ın on üç aşamasının son basamakta gösterdiği kod.
+  const answers = ['len(grid[0])', 'q.popleft()', '0 <= b < n', '(x, y-1)', "grid[a][b] = '0'", 'while q:', 'tara(grid, r, c)', 'gorulen = set()', 'deque([(r, c)])', 'popleft → for', '0 <= b < n yaz', 'q.popleft()', 'tara(grid, r, c + 1)'];
+  for (let i = 0; i < answers.length; i++) {
+    await lab.click('#part' + (5 + i));
     await lab.click('#clue');
     await expect(page.locator('.clues li')).toHaveCount(1);
     await expect(page.locator('.clues li')).toContainText('?');
@@ -23,7 +25,6 @@ test('ipucu önce sorar, kodu en son gösterir', async ({lab, page}) => {
       const p = [...el.querySelectorAll('p')].map(x => x.textContent);
       return [p.slice(0, 2).join(' '), p[2]];
     });
-    const answers = ['0 <= r < len(grid)', "grid[r][c] = '0'", '(r + 1, c)', 'komsular(r, c)', 'bekleyenler.popleft()', 'ada += 1'];
     expect(last).toContain(answers[i]);
     expect(early).not.toContain(answers[i]);
     await lab.click('#close');
@@ -38,10 +39,10 @@ test('günlük denemeleri, düzelen hatayı ve kodun değişimini gösterir', as
   await lab.check();
   await lab.check(); // Aynı kod ikinci deneme sayılmaz.
   await lab.click('#journey');
-  await expect(trip(page, 0)).toContainText('Sürüyor');
-  await trip(page, 0).locator('summary').click();
-  await expect(trip(page, 0)).toContainText('1 deneme · henüz geçmedi');
-  await expect(trip(page, 0)).toContainText('Üzerinde çalıştığın hatalar');
+  await expect(trip(page, 5)).toContainText('Sürüyor');
+  await trip(page, 5).locator('summary').click();
+  await expect(trip(page, 5)).toContainText('1 deneme · henüz geçmedi');
+  await expect(trip(page, 5)).toContainText('Üzerinde çalıştığın hatalar');
   await lab.click('#close');
 
   await lab.click('#clue');
@@ -50,31 +51,32 @@ test('günlük denemeleri, düzelen hatayı ve kodun değişimini gösterir', as
   await lab.check();
   await page.reload();
   await lab.click('#journey');
-  await expect(trip(page, 0).locator('summary')).toContainText('İpucuyla');
-  await trip(page, 0).locator('summary').click();
-  await expect(trip(page, 0)).toContainText('2 deneme');
-  await expect(trip(page, 0)).toContainText('Düzelttiğin hatalar');
-  await expect(trip(page, 0).locator('.slips')).toContainText('IndexError');
-  await expect(trip(page, 0).locator('.diff .cut')).toHaveText('−    return grid[r][c] == "1"');
-  await expect(trip(page, 0).locator('.diff .add')).toContainText('0 <= r < len(grid)');
+  await expect(trip(page, 5).locator('summary')).toContainText('İpucuyla');
+  await trip(page, 5).locator('summary').click();
+  await expect(trip(page, 5)).toContainText('2 deneme');
+  await expect(trip(page, 5)).toContainText('Düzelttiğin hatalar');
+  await expect(trip(page, 5).locator('.slips')).toContainText('IndexError');
+  await expect(trip(page, 5).locator('.diff .cut')).toHaveText('−        for c in range(9):');
+  await expect(trip(page, 5).locator('.diff .add')).toContainText('range(len(grid[0]))');
 });
 
-test('geçilen adım boş sayfadan yazılır, ilk kod korunur', async ({lab, page}) => {
+test('geçilen ısınma boş sayfadan yazılır, ilk kod korunur', async ({lab, page}) => {
+  await lab.click('#toWarm');
   await lab.click('#part1');
   await expect(page.locator('#fromBlank')).toHaveCount(0);
   await lab.writeSample();
   await lab.check();
   await lab.click('#fromBlank');
-  await expect(lab.heading).toHaveText('Şimdi sen yaz: isaretle');
+  await expect(lab.heading).toHaveText('Şimdi sen yaz: satir_say');
   expect(await lab.editor.inputValue()).not.toMatch(/^def /m);
   await lab.run();
-  await expect(lab.heading).toHaveText('isaretle henüz yok');
+  await expect(lab.heading).toHaveText('satir_say henüz yok');
   await lab.write(good);
   await lab.check();
   await expect(lab.results).toContainText('Bu kez her satırı sen yazdın.');
   await expect(page.locator('#part1')).toHaveClass(/fresh/);
   await lab.click('#toFirst');
-  await expect(lab.editor).toHaveValue(/grid\[r\]\[c\] = '0'/);
+  await expect(lab.editor).toHaveValue(/return len\(grid\)/);
 
   await lab.click('#journey');
   await expect(trip(page, 1).locator('summary')).toContainText('Kodu görerek');
@@ -85,23 +87,23 @@ test('geçilen adım boş sayfadan yazılır, ilk kod korunur', async ({lab, pag
   expect(await lab.editor.inputValue()).not.toMatch(/^def /m);
 });
 
-test('günlükten önce geçilen adıma yardım bilgisi uydurulmaz', async ({lab, page}) => {
+test('günlükten önce geçilen aşamaya yardım bilgisi uydurulmaz', async ({lab, page}) => {
   await page.evaluate(code => {
     localStorage.clear();
-    localStorage.setItem('ada-atolye-yol-kod0', code);
-    localStorage.setItem('ada-atolye-yol-gecen0', code);
+    localStorage.setItem('ada-atolye-yol-kod11', code);
+    localStorage.setItem('ada-atolye-yol-gecen11', code);
   }, landRight);
   await page.reload();
   await lab.click('#journey');
-  await expect(trip(page, 0).locator('summary')).toContainText('Kayıttan önce');
-  await expect(trip(page, 0).locator('summary')).not.toContainText('Yardımsız');
-  // Orta seviyedeyken de adım açılabilir.
+  await expect(trip(page, 5).locator('summary')).toContainText('Kayıttan önce');
+  await expect(trip(page, 5).locator('summary')).not.toContainText('Yardımsız');
+  // Orta seviyedeyken de Kolay'ın sıradaki aşaması açılabilir.
   await lab.click('#close');
   await lab.click('#difficulty');
   await lab.click('#rank1');
   await lab.click('#journey');
   await lab.click('#doNext');
-  await expect(lab.heading).toHaveText('Şimdi sen yaz: kara_mi');
+  await expect(lab.heading).toHaveText('İlk kareyi sıradan al');
 });
 
 test('günlükteki kod metin olarak gösterilir ve ekrana sığar', async ({lab, page}) => {
@@ -110,7 +112,7 @@ test('günlükteki kod metin olarak gösterilir ve ekrana sığar', async ({lab,
   await lab.write(landRight + '  # <b>uzun</b> ' + 'x'.repeat(120));
   await lab.check();
   await lab.click('#journey');
-  await trip(page, 0).locator('summary').click();
+  await trip(page, 5).locator('summary').click();
   await expect(modal(page).locator('.diff img, .diff b')).toHaveCount(0);
   for (const [width, height] of WIDTHS) {
     await page.setViewportSize({width, height});

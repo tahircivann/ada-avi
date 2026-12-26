@@ -10,9 +10,9 @@ Piko ile 3B haritada birbirine bağlı kara gruplarını say. Bir hücreden yaln
 - **Keşif** — Aynı haritada BFS kuyruğunu ve DFS yığınını karşılaştır. Python satırlarına tıklayarak açıklamalarını oku.
 - **Pilot** — Bir sonraki hücreyi kendin seç ve Piko'yu yönlendir.
 
-## tara fonksiyonunu parça parça öğren
+## Isınma
 
-Python'a yeni başlıyorsan önce **Isınma**: beş küçük fonksiyonu tamamlarsın. Üstteki örnek aynı yazımı başka bir problemde gösterir, yorumlar her satırın işini söyler. Geçince **Şimdi sen yaz** ile boş sayfadan yazabilirsin.
+Python'a yeni başlıyorsan önce beş küçük fonksiyonu tamamlarsın. Üstteki örnek aynı yazımı başka bir problemde gösterir, yorumlar her satırın işini söyler. Geçince **Şimdi sen yaz** ile boş sayfadan yazabilirsin.
 
 1. `kare_oku` — `grid[r][c]` ile bir kareyi oku.
 2. `satir_say` — `len(grid)` ile satırları say.
@@ -20,40 +20,36 @@ Python'a yeni başlıyorsan önce **Isınma**: beş küçük fonksiyonu tamamlar
 4. `satir_kara` — bir satırı `for` ile gez ve karaları say.
 5. `kara_say` — yazdığın fonksiyonu kullanıp bütün haritayı say.
 
-**6 adım** düğmesi ısınmayı atlar, **Isınma** düğmesi geri getirir.
+**Mülakat** düğmesi ısınmayı atlar, **Isınma** düğmesi geri getirir.
 
-Kolay seviyenin ilk görevi altı kısa adımdan oluşur. Her adımda tek bir fikri yazarsın:
+## Mülakat: ana yol
 
-1. `kara_mi` — önce sınırı, sonra değeri kontrol et.
-2. `isaretle` — aynı kareyi iki kez sayma.
-3. `komsular` — dört yönü üret.
-4. **İlk tur** — yalnızca ilk karenin yanındaki karaları işaretle. Piko adanın ortasında durur.
-5. **Kuyruk** — bekleyen kareleri sıraya koy ve adayı bitir. Bu, BFS algoritmasıdır.
-6. `ada_say` — parçaları birleştir ve adaları say.
+Number of Islands sorusunu her seviyede daha az yardımla baştan sona yazarsın. Her seviyenin kodu ayrı saklanır.
+
+**Kolay, 13 aşama.** Her aşama tek yeni fikir ekler, önceki satırlar soluk görünür.
+
+1. **Gez** — iç içe iki döngüyle karaları say.
+2. **Sıra, tek komşu, dört komşu, ekle, tekrarla** — BFS'i beş küçük parçada kur.
+3. **Birleştir** — önceki kodunu ada sayan çözüme çevir.
+4. **Koru** — girdi matrisini değiştirmeden, `set` ile çöz.
+5. **Baştan sona** — bütün çözümün boşluklarını doldur.
+6. **Köprü** — hazır kod azalır, Orta seviyeye böyle geçilir:
+   - **Sırala** — karışan BFS satırlarını **↑ Yukarı** ve **↓ Aşağı** düğmeleriyle ya da Alt + ok tuşlarıyla yerine koy.
+   - **Hata bul** — çalışmayan bir BFS'teki üç hatayı düzelt.
+   - **Yorumdan** — hazır kod olmadan, her yorumun altına bir satır yaz.
+   - **DFS** — aynı işi kuyruksuz, özyinelemeyle yap.
+
+**Orta ve Zor, 6 aşama.** Gez, yayıl (BFS), birleştir, koru, DFS, baştan sona. Orta'da yalnızca plan, Zor'da yalnızca soru vardır.
+
+Geçtiğin her aşamada **Mülakatçı soruyor** karmaşıklık, ek bellek, işaretleme zamanı, özyineleme sınırı ve sınır durumları gibi konularda sorular sorar.
 
 Kod yazarken editörün altında, üzerinde durduğun satırın ne işe yaradığı o haritanın sayılarıyla yazar. `len(...)` geçen satırlarda haritanın kenarında satır ve sütun sayısı görünür. Oynatırken harita kenarındaki `r = 1` gibi etiketler Piko'nun hangi değişkenlere göre durduğunu, alttaki cümle neden hareket ettiğini anlatır.
 
-Geçtiğin adımın kodu sonraki adımda `hazir.py` dosyasına girer. Altıncı adımdan sonra **Klasik** düğmesi, kodunu kaynaklarda göreceğin kısa sürümle yan yana gösterir.
-
-Geçtiğin her adımı **Şimdi sen yaz** ile boş sayfadan yeniden yazabilirsin. İlk kodun değişmez. **İpucu** üç basamaktır: önce bir soru, sonra gereken parça, en son kod. **Yolculuğum** denemelerini, ilk kodunla son kodunun farkını, düzelttiğin hataları ve ne kadar yardım aldığını gösterir. Günlük yalnızca tarayıcında durur.
-
-## Mülakat sorusunu baştan sona yaz
-
-**Mülakat** düğmesi aynı problemi (Number of Islands) yardımcı fonksiyonlar olmadan aşama aşama kurdurur:
-
-1. **Gez** — iç içe iki döngüyle karaları say.
-2. **Yayıl** — bir adayı BFS ile bitir.
-3. **Birleştir** — önceki kodunu ada sayan çözüme çevir.
-4. **Koru** — girdi matrisini değiştirmeden, `set` ile çöz.
-5. **Baştan sona** — bütün çözümü yaz.
-
-Aynı çözüm üç zorlukta durur. Kolay'da **Yayıl** beş küçük aşamaya bölünür (sıra, tek komşu, dört komşu, ekle, tekrarla). Her biri tek yeni fikir ekler, önceki satırlar soluk görünür. Kolay'da satırların çoğu hazırdır ve yorumlar her birini açıklar, sen boşlukları doldurursun. Orta'da yalnızca plan, Zor'da yalnızca soru vardır. Her seviyenin kodu ayrı saklanır.
-
-Geçtiğin her aşamada **Mülakatçı soruyor** karmaşıklık, işaretleme zamanı, özyineleme sınırı ve sınır durumları gibi konularda sorular sorar.
+**İpucu** üç basamaktır: önce bir soru, sonra gereken parça, en son kod. **Yolculuğum** denemelerini, ilk kodunla son kodunun farkını, düzelttiğin hataları ve ne kadar yardım aldığını gösterir. Günlük yalnızca tarayıcında durur.
 
 ## Kendi kodunu adım adım dene
 
-1. **Kolay** seviyesinin altıncı adımında ilk sarı `...` işaretini seç ve sayacı bir artıran satırı yaz. İkinci boşluğu şimdilik olduğu gibi bırak.
+1. **Kolay** seviyesinde **Kod görevi** düğmesine bas. İlk sarı `...` işaretini seç ve sayacı bir artıran satırı yaz. İkinci boşluğu şimdilik olduğu gibi bırak.
 2. **Çalıştır** kalan boşluğu hatırlatır. **Böyle çalıştır** ile Piko'yu izle veya **Sonucu gör** ile kaydın sonuna git. Sayaç neden ada sayısından büyük çıktı?
 3. Aynı grup ikinci kez sayıldıysa **Çift sayımı bul** düğmesi seni sayacın yeniden arttığı adıma götürür. Bu özellik `return` ile döndürdüğün sayacı ve izlenebilen hücre konumlarını kullanır.
 4. **Düzenle** ile koduna dön. Bu kez bağlı karaları işaretle ve **Çalıştır** ile tüm testleri yeniden dene.
@@ -68,7 +64,7 @@ Her testin ilk 2.400 adımı kayda girer. Python, tek bir test 26.000 satır ça
 
 | Seviye | Kod görevi | Test sayısı | Pilot ipuçları |
 | --- | --- | ---: | --- |
-| Kolay | Sarı satırları tamamla | 7–12 | Sınırsız |
+| Kolay | Sarı satırları tamamla | 7–13 | Sınırsız |
 | Orta | Döngüleri ve komşu kontrollerini yaz | 16 | Uçuş başına 2 |
 | Zor | Çözümü sıfırdan yaz ve girdiyi koru | 20 | Yok |
 
