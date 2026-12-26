@@ -7,32 +7,34 @@ const landRight = loops('len(grid[0])'), landWrong = loops('9');
 const modal = page => page.locator('#modal');
 const trip = (page, i) => page.locator('#trip' + i);
 
-test('ipucu önce sorar, kodu en son gösterir', async ({lab, page}) => {
-  // Kolay'ın on üç aşamasının son basamakta gösterdiği kod.
-  const answers = ['len(grid[0])', 'q.popleft()', '0 <= b < n', '(x, y-1)', "grid[a][b] = '0'", 'while q:', 'tara(grid, r, c)', 'gorulen = set()', 'deque([(r, c)])', 'popleft → for', '0 <= b < n yaz', 'q.popleft()', 'tara(grid, r, c + 1)'];
-  for (let i = 0; i < answers.length; i++) {
-    await lab.click('#part' + (5 + i));
+// Kolay'ın on üç aşamasının son basamakta gösterdiği kod. Yavaş makinede tek test süreye sığmadığı için üçe bölünür.
+const answers = ['len(grid[0])', 'q.popleft()', '0 <= b < n', '(x, y-1)', "grid[a][b] = '0'", 'while q:', 'tara(grid, r, c)', 'gorulen = set()', 'deque([(r, c)])', 'popleft → for', '0 <= b < n yaz', 'q.popleft()', 'tara(grid, r, c + 1)'];
+for (const [from, to] of [[0, 5], [5, 9], [9, 13]]) {
+  test(`ipucu önce sorar, kodu en son gösterir (aşama ${from + 1}–${to})`, async ({lab, page}) => {
+    for (let i = from; i < to; i++) {
+      await lab.click('#part' + (5 + i));
+      await lab.click('#clue');
+      await expect(page.locator('.clues li')).toHaveCount(1);
+      await expect(page.locator('.clues li')).toContainText('?');
+      await lab.click('#clueMore');
+      await expect(page.locator('.clues li')).toHaveCount(2);
+      await lab.click('#clueMore');
+      await expect(page.locator('.clues li')).toHaveCount(3);
+      await expect(page.locator('#clueMore')).toHaveCount(0);
+      // Cevaptaki kod satırları ilk iki basamakta geçmez.
+      const [early, last] = await page.locator('.clues').evaluate(el => {
+        const p = [...el.querySelectorAll('p')].map(x => x.textContent);
+        return [p.slice(0, 2).join(' '), p[2]];
+      });
+      expect(last).toContain(answers[i]);
+      expect(early).not.toContain(answers[i]);
+      await lab.click('#close');
+    }
+    // Kaldığı basamak hatırlanır.
     await lab.click('#clue');
-    await expect(page.locator('.clues li')).toHaveCount(1);
-    await expect(page.locator('.clues li')).toContainText('?');
-    await lab.click('#clueMore');
-    await expect(page.locator('.clues li')).toHaveCount(2);
-    await lab.click('#clueMore');
     await expect(page.locator('.clues li')).toHaveCount(3);
-    await expect(page.locator('#clueMore')).toHaveCount(0);
-    // Cevaptaki kod satırları ilk iki basamakta geçmez.
-    const [early, last] = await page.locator('.clues').evaluate(el => {
-      const p = [...el.querySelectorAll('p')].map(x => x.textContent);
-      return [p.slice(0, 2).join(' '), p[2]];
-    });
-    expect(last).toContain(answers[i]);
-    expect(early).not.toContain(answers[i]);
-    await lab.click('#close');
-  }
-  // Kaldığı basamak hatırlanır.
-  await lab.click('#clue');
-  await expect(page.locator('.clues li')).toHaveCount(3);
-});
+  });
+}
 
 test('günlük denemeleri, düzelen hatayı ve kodun değişimini gösterir', async ({lab, page}) => {
   await lab.write(landWrong);
