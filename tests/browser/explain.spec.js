@@ -1,6 +1,6 @@
 import {test, expect, py, counter} from './lab.js';
 import {lineNote, lineAbove} from '../../src/explain.js';
-import {pathSteps, warmups, interview} from '../../src/path.js';
+import {warmups, interview} from '../../src/path.js';
 
 /** Kaydın her adımındaki açıklamayı toplar. */
 const story = page => page.evaluate(() => {
@@ -15,10 +15,10 @@ const story = page => page.evaluate(() => {
 
 test('editör üzerinde durulan satırın amacını anlatır', async ({lab, page}) => {
   const note = page.locator('#lineNote');
-  await expect(note).toContainText('Satır 2 Amaç: r geçerli bir satır mı?');
-  await lab.click('#part1');
+  await expect(note).toContainText('Aynısını sütunlar için yap');
+  await lab.click('#part9');
   await expect(note).toContainText('Amaç: Piko buraya uğradığını hatırlasın.');
-  await lab.write('def isaretle(grid, r, c):\n    grid[r][c] = "0"');
+  await lab.write('def tara(grid, r, c):\n    grid[r][c] = "0"');
   await expect(note).toContainText('“deniz oldu” değil, “buraya baktım” demek');
   await page.keyboard.press('ArrowUp');
   await expect(note).toContainText('Satır 1');
@@ -27,7 +27,7 @@ test('editör üzerinde durulan satırın amacını anlatır', async ({lab, page
 });
 
 test('oynatma işaretin ve hareketin nedenini anlatır', async ({lab, page}) => {
-  await lab.lastStep();
+  await lab.openTask();
   await lab.write(counter('ada += 1', 'tara(grid, r, c)'));
   await lab.run();
   const text = (await story(page)).join('\n');
@@ -43,7 +43,7 @@ test('oynatma işaretin ve hareketin nedenini anlatır', async ({lab, page}) => 
 });
 
 test('harita kenarı Piko’yu taşıyan değişkenleri gösterir', async ({lab, page}) => {
-  await lab.lastStep();
+  await lab.openTask();
   await lab.write(counter('ada += 1', 'tara(grid, r, c)').replace(/\br\b/g, 'sat').replace(/\bc\b/g, 'sut'));
   await lab.run();
   await lab.scrub(3);
@@ -67,7 +67,7 @@ for (const [name, code, text] of mistakes) {
   test(`hata açıklanır: ${name}`, async ({lab}) => {
     // Son görevde hazir.py yok, bu yüzden deque yalnızca oyuncunun import satırıyla gelir.
     if (name === 'eksik deque') await lab.click('#lesson3');
-    else await lab.lastStep();
+    else await lab.openTask();
     await lab.write(code);
     await lab.check();
     await expect(lab.results).toContainText(text);
@@ -76,7 +76,7 @@ for (const [name, code, text] of mistakes) {
 }
 
 test('boş bırakılan satır numarası ve amacıyla söylenir', async ({lab}) => {
-  await lab.lastStep();
+  await lab.openTask();
   await lab.run();
   await expect(lab.heading).toHaveText('Satır 6, 7 hâlâ boş');
   await expect(lab.desc).toContainText('Amaç: yeni bir ada bulduğunu saymak.');
@@ -86,8 +86,12 @@ test('boş bırakılan satır numarası ve amacıyla söylenir', async ({lab}) =
 });
 
 test('fonksiyondan dönünce değişkenler yanlışlıkla değişmiş görünmez', async ({lab, page}) => {
-  await lab.click('#part4');
-  await lab.writeSample();
+  // Oyuncu kendi yardımcı fonksiyonunu yazabilir.
+  await lab.openTask();
+  await lab.write(py('from collections import deque', '', 'def isaretle(grid, r, c):', '    grid[r][c] = "0"', '',
+    'def tara(grid, r, c):', '    q = deque([(r, c)])', '    isaretle(grid, r, c)', '    while q:', '        r, c = q.popleft()',
+    '        for kr, kc in ((r, c+1), (r, c-1), (r+1, c), (r-1, c)):', '            if 0 <= kr < len(grid) and 0 <= kc < len(grid[0]) and grid[kr][kc] == "1":',
+    '                isaretle(grid, kr, kc)', '                q.append((kr, kc))', '', counter('ada += 1', 'tara(grid, r, c)')));
   await lab.run();
   const back = (await story(page)).filter(s => s.startsWith('isaretle(grid, kr, kc) ⇒'));
   expect(back.length).toBeGreaterThan(5);
@@ -95,7 +99,7 @@ test('fonksiyondan dönünce değişkenler yanlışlıkla değişmiş görünmez
 });
 
 test('öğrenme adımlarında açıklamasız satır yok', () => {
-  for (const step of [...pathSteps, ...warmups, ...interview.flat()]) {
+  for (const step of [...warmups, ...interview.flat()]) {
     for (const code of [step.starter, step.solution, step.driver]) {
       const lines = code.split('\n');
       lines.forEach((line, i) => {
@@ -124,17 +128,18 @@ test('açıklamalar haritanın gerçek boyutunu ve satırın anlamını söyler'
 
 test('satır ve sütun sayısı ilgili satırdayken haritada görünür', async ({lab, page}) => {
   await lab.click('#sizes');
-  await expect(page.locator('#modal .sizes')).toContainText('range(3) 0’dan başlar, 3 sayısına gelmeden durur: 0, 1, 2.');
+  await expect(page.locator('#modal .sizes')).toContainText('range(5) 0’dan başlar, 5 sayısına gelmeden durur: 0, 1, 2, 3, 4.');
   await lab.click('#close');
   const rulers = page.locator('#labels .ruler:visible');
-  await expect(rulers).toHaveText(['3 satırlen(grid)', '4 sütunlen(grid[0])']);
+  await expect(rulers).toHaveText(['5 satırlen(grid)', '7 sütunlen(grid[0])']);
   await lab.write('def kara_mi(grid, r, c):\n    a = 0 <= r < len(grid)\n    b = 0 <= c < len(grid[0])\n    return a and b');
   await expect(rulers).toHaveCount(0);
   await page.keyboard.press('ArrowUp');
-  await expect(rulers).toHaveText(['4 sütunlen(grid[0])']);
+  await expect(rulers).toHaveText(['7 sütunlen(grid[0])']);
   await page.keyboard.press('ArrowUp');
-  await expect(rulers).toHaveText(['3 satırlen(grid)']);
-  await lab.writeSample();
+  await expect(rulers).toHaveText(['5 satırlen(grid)']);
+  await lab.write(py('def kara_mi(grid, r, c):', '    a = 0 <= r < len(grid)', '    b = 0 <= c < len(grid[0])', '    return a and b and grid[r][c] == "1"', '',
+    'def ada_say(grid):', '    kara = 0', '    for r in range(len(grid)):', '        for c in range(len(grid[0])):', '            if kara_mi(grid, r, c):', '                kara += 1', '    return kara'));
   await lab.run();
   await expect(rulers).toHaveCount(0);
   const text = (await story(page)).join('\n');

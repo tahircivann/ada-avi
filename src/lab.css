@@ -42,6 +42,7 @@
 #under .gap{background:#6a532d;color:#ffe7a7;border-radius:3px}
 #under .todo{background:#fbad1712}
 #under .old{opacity:.5}
+#under .here{background:#1d4a55;box-shadow:3px 0 #57ddb9 inset}
 #lns>.live,#under>.live{background:#19494e;color:#b1ffed}
 #lns>.error,#under>.error{background:#683744a1;color:#ffb194}
 #lns>.live{box-shadow:3px 0 #57ddb9 inset}
@@ -49,6 +50,8 @@
 #subCode{gap:8px;padding:5px var(--space);justify-content:space-between;font-size:12px;min-height:35px;font-weight:600;color:#93aac2}
 #subCode button{font-weight:700;color:#7fe1c8;gap:5px}
 #subCode button svg{width:15px;height:15px}
+#subCode #rowUp,#subCode #rowDown{background:#1d4a55;color:#b1ffed;border-radius:8px;padding:5px 11px}
+#subCode #rowUp{margin-left:auto}
 #editorActions{padding:12px var(--space) 17px;gap:11px}
 #editorActions button{background:#22354d;border-radius:11px;height:44px;font-size:14px;font-weight:750;color:#dfeafa;padding:0 16px;flex:1}
 #editorActions button:hover{background:#30465f}
@@ -364,8 +367,7 @@
 #path{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px var(--space);border-bottom:1px solid #2b3d52;flex:none}
 #path[hidden]{display:none}
 #path #toWarm:not(.done){color:#ffd36b}
-#path #toSteps,#path #toTalk{margin-left:auto}
-#path #classic+#toTalk{margin-left:0}
+#path #toTask,#path #toTalk{margin-left:auto}
 .replies{flex-direction:column}
 .replies button{text-align:left;font-size:14px}
 #modal .replies .right{background:#dcf7ec;border-color:#23a583;color:#0a5a47;opacity:1}
@@ -375,13 +377,8 @@
 #path button.done{color:#7fe3c4}
 #path button[aria-pressed=true]{background:#66daba;color:#0a3735}
 #path button span{font:500 12.5px var(--mono)}
-#path #classic{margin-left:auto;background:#164045;color:#88f5d6}
-#dialog:has(.classic){width:min(1060px,94vw);max-width:none}
-#modal .classic{align-items:start}
-#modal .classic>div{min-width:0}
-#modal .classic .block{overflow-x:auto;white-space:pre;font-size:12px}
 @media(max-width:900px){.stepping-code #path{display:none}}
-@media(max-width:480px){#path{gap:4px;padding-inline:12px}#path button{min-width:29px;padding:0 7px}#modal .classic{grid-template-columns:1fr}}
+@media(max-width:480px){#path{gap:4px;padding-inline:12px}#path button{min-width:29px;padding:0 7px}}
 /* Açıklamalar */
 #lineNote{margin:0;padding:9px var(--space);min-height:54px;font-size:13px;line-height:1.4;font-weight:600;color:#cfe0f0;background:#16293f;border-top:1px solid #2b3d52;flex:none}
 #lineNote[hidden]{display:none}

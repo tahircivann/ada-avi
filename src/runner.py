@@ -30,6 +30,11 @@ LEAVES = ('kare_oku','kara_mi','isaretle')
 COUNTERS = ('satir_kara','kara_say','tara')
 NO_ROLES = dict(here=HERE,near=NEAR,count=('ada','count'),queue=QUEUES,seen=SEEN)
 
+def split_headers(source):
+    """Birden çok satıra yazılmış for başlıkları: satır -> başlığın ilk satırı."""
+    return {line: n.lineno for n in ast.walk(ast.parse(source)) if isinstance(n,ast.For)
+            for line in range(n.lineno,n.iter.end_lineno+1) if n.iter.end_lineno>n.lineno}
+
 def find_roles(source, filename):
     """Sayaç, konum, komşu, kuyruk ve ziyaret değişkenlerini adlarından değil, koddaki kullanımlarından bulur."""
     tree=ast.parse(source)
@@ -87,7 +92,7 @@ def find_roles(source, filename):
             count=merge(count,('ada','count')),queue=merge(queue,QUEUES),seen=merge(seen,SEEN))
     return found
 
-def work_case(req, case, main, helper, roles):
+def work_case(req, case, main, helper, roles,headers):
     env = {'__name__':'__main__'}
     output = TextOut()
     original = case['grid']
@@ -210,7 +215,9 @@ def work_case(req, case, main, helper, roles):
         if frame.f_code.co_name!='<module>' and event in ('line','return','exception'):
             key=id(frame)
             line=pending.pop(key,None)
-            if line is not None:
+            # Bölünmüş for başlığı hesaplanırken döngü değişkenleri hâlâ eski değerdedir. Yalnızca son hâli kaydedilir.
+            head=headers.get(frame.f_code.co_filename,{})
+            if line is not None and not (event=='line' and line!=frame.f_lineno and line in head and head.get(frame.f_lineno)==head[line]):
                 observe(frame,line,event,arg)
             if event=='line':
                 pending[key]=frame.f_lineno
@@ -259,9 +266,10 @@ def grade(s):
     except BaseException as e:
         return json.dumps(dict(syntax=message(e)))
     roles={**find_roles(req['helper'],'hazir.py'),**find_roles(req['code'],'cozum.py')}
+    headers={'hazir.py':split_headers(req['helper']),'cozum.py':split_headers(req['code'])}
     checks=[]
     for case in req['cases']:
-        test=work_case(req,case,main,helper,roles)
+        test=work_case(req,case,main,helper,roles,headers)
         checks.append(test)
         if test['error'] and test['error']['name'] in ('TimeoutError','MemoryError','RecursionError','SystemExit'):
             break

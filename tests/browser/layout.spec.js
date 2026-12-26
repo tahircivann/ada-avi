@@ -5,7 +5,7 @@ test('görev ekranı hiçbir genişlikte yana taşmaz', async ({lab}) => {
 });
 
 test('izleme ekranı hiçbir genişlikte yana taşmaz', async ({lab}) => {
-  await lab.lastStep();
+  await lab.openTask();
   await lab.write(counter('ada += 1', 'tara(grid, r, c)'));
   await lab.run();
   await lab.expectNoOverflow(['header', '#hud', '#deck', '#tracebar', '#debugTools', '#studio', 'body']);
@@ -14,7 +14,7 @@ test('izleme ekranı hiçbir genişlikte yana taşmaz', async ({lab}) => {
 for (const [width, height] of [[1440, 900], [390, 844]]) {
   test(`balon ilk karede üst panelin altında kalmaz (${width}px)`, async ({lab, page}) => {
     await page.setViewportSize({width, height});
-    await lab.lastStep();
+    await lab.openTask();
     await lab.write(counter('ada += 1', 'tara(grid, r, c)'));
     await lab.run();
     for (let step = 0; step < 40; step += 3) {
@@ -60,7 +60,7 @@ for (const [width, height] of [[1440, 900], [901, 690], [768, 980], [390, 844], 
 for (const [width, height] of [[1440, 900], [901, 690], [698, 757], [390, 844], [320, 568]]) {
   test(`adım adım ilerlerken etiketler ayrı, vurgulanan satır görünür (${width}px)`, async ({lab, page}) => {
     await page.setViewportSize({width, height});
-    await lab.lastStep();
+    await lab.openTask();
     await lab.writeSample();
     await lab.run('#debug');
     // Sayfa oyunun başına kayana kadar bekler.
