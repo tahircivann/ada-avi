@@ -131,55 +131,82 @@ const allWins=allLessons.map((rows,i)=>rows.map((t,j)=>storage(keyFor('won'+j,i)
 let lessons=allLessons[rank],drafts=allDrafts[rank],wins=allWins[rank];
 let task=0,previousGame=null,labEvent=null,activeFile=0,labGrid,caseList=[],checks=[],pythonWorker=null,workerURL='',busy=false,runNo=0,runTimer,traceIndex=-1,traceTimer,traceCase=0,errorLine=0,traceLine=0,record=[],issue=null;
 // Kolay seviyenin ilk görevi adımlara ayrılır. Geçilen adımın kodu sonraki adımların hazir.py dosyasına girer.
-const pathDrafts=pathSteps.map((s,i)=>storage('yol-kod'+i,s.starter)),pathDone=pathSteps.map((_,i)=>storage('yol-gecen'+i));
+// Isınmalar ve mülakat aşamaları dizinin sonunda durur, böylece altı adımın kayıtlı kodları ve günlükleri eski numaralarında kalır.
+const WARM=pathSteps.length,TALK=WARM+warmups.length,stages=(k=rank)=>interview[k].length,talkFrom=k=>TALK+interview.slice(0,k).flat().length;
+// Mülakat aşamaları her zorlukta ayrı satırlardır, kodları ve günlükleri de ayrı durur.
+const allSteps=[...pathSteps,...warmups,...interview.flatMap((rows,k)=>rows.map(s=>s.from?{...s,from:s.from.map(j=>talkFrom(k)+j)}:s))];
+const tracks=[{name:'Adım',from:0,rows:pathSteps},{name:'Isınma',from:WARM,rows:warmups},...interview.map((rows,k)=>({name:'Mülakat',from:talkFrom(k),rows,level:k}))];
+const trackOf=i=>tracks.findLast(t=>i>=t.from),stepName=i=>trackOf(i).name+' '+(i-trackOf(i).from+1);
+// Kayıtlar sıraya değil sabit numaraya bağlıdır. Araya aşama eklenince eski kodlar yerinde kalır.
+const idOf=i=>allSteps[i].id??i;
+const pathDrafts=allSteps.map((s,i)=>storage('yol-kod'+idOf(i),s.starter)),pathDone=allSteps.map((_,i)=>storage('yol-gecen'+idOf(i)));
 // Geçilen adım boş sayfadan yeniden yazılabilir. Bu turun taslağı ve günlüğü ayrı tutulur, asıl kod değişmez.
 let fresh=false;
-let part=Math.max(0,pathDone.findIndex(x=>!x)),pathGoal=makePathGoal();
-if(pathDone.every(Boolean))part=pathSteps.length-1,pathGoal=makePathGoal();
+const stepsDone=()=>pathDone.slice(0,WARM).every(Boolean),warmDone=()=>pathDone.slice(WARM,TALK).filter(Boolean).length,talkDone=(k=rank)=>pathDone.slice(talkFrom(k),talkFrom(k+1)).filter(Boolean).length;
+const nextWarm=()=>WARM+Math.max(0,pathDone.slice(WARM,TALK).findIndex(x=>!x));
+const nextTalk=(k=rank)=>{const i=pathDone.slice(talkFrom(k),talkFrom(k+1)).findIndex(x=>!x);return talkFrom(k)+(i<0?stages(k)-1:i)};
+// Zorluk değişince mülakatta aynı aşamada kalınır.
+const moveTalk=k=>{if(part>=TALK)part=talkFrom(k)+interview[k].findIndex(s=>s.base===allSteps[part].base)};
+// Birleştirme aşamaları, oyuncunun önceki aşamalarda geçen koduyla başlar.
+const starterOf=i=>allSteps[i].from?[...allSteps[i].from.map(k=>(pathDone[k]||allSteps[k].solution).trim()),allSteps[i].tail].filter(Boolean).join('\n\n')+'\n':allSteps[i].starter;
+const given=allSteps.map(s=>s.starter);
+// Yeni başlayan ısınmayla açar. Altı adımdan birine başlamış olan kaldığı adımdan sürdürür.
+const begun=pathSteps.some((s,i)=>pathDone[i]||pathDrafts[i]!==s.starter);
+const talking=interview[rank].some((s,k)=>pathDone[talkFrom(rank)+k]||pathDrafts[talkFrom(rank)+k]!==s.starter);
+let part=talking?nextTalk():stepsDone()?WARM-1:begun||warmDone()===warmups.length?pathDone.findIndex(x=>!x):nextWarm(),pathGoal=makePathGoal();
 function makePathGoal(){
- const s=pathSteps[part];
- const parts=s.uses.map(i=>'# Adım '+(i+1)+' · '+(pathDone[i]?'senin kodun':'örnek çözüm')+'\n'+(pathDone[i]||pathSteps[i].solution).trim());
- return {...originalLessons[0],prompt:'Sarı satırları doldur',desc:'Çalıştır’a bas ve Piko’nun ne yaptığını izle.',...s,helper:[...parts,s.driver].filter(Boolean).join('\n\n'),...(fresh?{starter:freshStarter(part),title:'Şimdi sen yaz: '+s.label,detail:s.job,prompt:'Boş sayfadan yaz',desc:'def satırıyla başla. Hatırlamadığın yerde İpucu’na bak, önce soruyu görürsün.',done:'Bu kez her satırı sen yazdın. '+s.done}:{})};
+ const s=allSteps[part];
+ if(s.from&&pathDrafts[part]===given[part])pathDrafts[part]=given[part]=starterOf(part);
+ const parts=s.uses.map(i=>'# '+stepName(i)+' · '+(pathDone[i]?'senin kodun':'örnek çözüm')+'\n'+(pathDone[i]||allSteps[i].solution).trim());
+ return {...originalLessons[0],prompt:'Sarı satırları doldur',desc:'Çalıştır’a bas ve Piko’nun ne yaptığını izle.',...(part<WARM?{}:{desc:'Önce örneği, sonra yorumları oku. Üç noktanın yerine kodunu yaz.'}),...s,starter:s.from?starterOf(part):s.starter,old:new Set(s.old||(s.tail?starterOf(part).slice(0,-s.tail.length-1).split('\n').filter(Boolean):[])),helper:[...parts,s.driver].filter(Boolean).join('\n\n'),...(fresh?{starter:freshStarter(part),title:'Şimdi sen yaz: '+s.label,detail:s.job,prompt:'Boş sayfadan yaz',desc:'def satırıyla başla. Hatırlamadığın yerde İpucu’na bak, önce soruyu görürsün.',done:'Bu kez her satırı sen yazdın. '+s.done}:{})};
 }
-const onPath=()=>rank===0&&task===0,lastPart=()=>part===pathSteps.length-1;
-const countsGroups=()=>!onPath()||lastPart();
-const hasNext=()=>onPath()&&!lastPart()||task<lessons.length-1;
-const nextLabel=()=>onPath()&&!lastPart()?'Sonraki adım':'Sonraki görev';
-const goForward=()=>onPath()&&!lastPart()?openPart(part+1):initLesson(task+1);
+const onPath=()=>task===0&&(trackOf(part).level??0)===rank,lastPart=()=>part===WARM-1,onWarm=()=>onPath()&&part>=WARM&&part<TALK,onTalk=()=>onPath()&&part>=TALK;
+const countsGroups=()=>!onPath()||!allSteps[part].cases;
+const hasNext=()=>onPath()&&!lastPart()?part<allSteps.length-1:task<lessons.length-1;
+const nextLabel=()=>!onPath()||lastPart()?'Sonraki görev':onTalk()?part<talkFrom(rank+1)-1?'Sonraki aşama':ranks[rank+1]+' seviyeye geç':!onWarm()?'Sonraki adım':part<TALK-1?'Sonraki ısınma':'Adımlara geç';
+const goForward=()=>onTalk()&&part===talkFrom(rank+1)-1?levelUp():onPath()&&!lastPart()?openPart(part===TALK-1?0:part+1):initLesson(task+1);
+function levelUp(){setRank(rank+1);openPart(nextTalk())}
 function openPart(i,blank=false){part=i;fresh=blank;initLesson(0)}
-const onFresh=()=>fresh&&onPath(),signature=i=>pathSteps[i].solution.match(/^def (.+):$/m)[1];
-const freshStarter=i=>'# '+signature(i)+'\n# Bu fonksiyonu def satırından başlayarak sen yaz.\n'+(pathSteps[i].solution.match(/^from .+\n/)?.[0]||'')+'\n';
-const freshDrafts=pathSteps.map((_,i)=>storage('yol-bos'+i,freshStarter(i)));
+const onFresh=()=>fresh&&onPath(),signature=i=>allSteps[i].signature||allSteps[i].solution.match(/^def (.+):$/m)[1];
+const freshStarter=i=>'# '+signature(i)+'\n# Bu fonksiyonu def satırından başlayarak sen yaz.\n'+(allSteps[i].solution.match(/^from .+\n/)?.[0]||'')+'\n';
+const freshDrafts=allSteps.map((_,i)=>storage('yol-bos'+idOf(i),freshStarter(i)));
 const draft=()=>onFresh()?freshDrafts[part]:onPath()?pathDrafts[part]:drafts[task];
-const pathKey=(i,blank=false)=>'gunluk-yol'+i+(blank?'-bos':''),logKey=()=>onPath()?pathKey(part,fresh):'gunluk-'+keyFor('gorev'+task);
+const pathKey=(i,blank=false)=>'gunluk-yol'+idOf(i)+(blank?'-bos':''),logKey=()=>onPath()?pathKey(part,fresh):'gunluk-'+keyFor('gorev'+task);
 const getLog=(key=logKey())=>readLog(storage(key))||newLog();
 const setLog=(log,key=logKey())=>storeLab(key,JSON.stringify(log));
 // Günlükten önce yazılmış kodlar için yardım bilgisi uydurulmaz.
 if(!storage('gunluk')){
- pathSteps.forEach((s,i)=>{if(pathDone[i]||pathDrafts[i]!==s.starter)setLog({...newLog(true),last:pathDone[i]},pathKey(i))});
+ allSteps.forEach((s,i)=>{if(pathDone[i]||pathDrafts[i]!==s.starter)setLog({...newLog(true),last:pathDone[i]},pathKey(i))});
  allLessons.forEach((rows,k)=>rows.forEach((t,j)=>{if((k||j)&&(allWins[k][j]||allDrafts[k][j]!==t.starter))setLog(newLog(true),'gunluk-'+keyFor('gorev'+j,k))}));
  storeLab('gunluk','1');
 }
 function writeFresh(i){
- if(getLog(pathKey(i,true)).won){freshDrafts[i]=freshStarter(i);storeLab('yol-bos'+i,freshDrafts[i]);setLog(restart(getLog(pathKey(i,true))),pathKey(i,true))}
+ if(getLog(pathKey(i,true)).won){freshDrafts[i]=freshStarter(i);storeLab('yol-bos'+idOf(i),freshDrafts[i]);setLog(restart(getLog(pathKey(i,true))),pathKey(i,true))}
  openPart(i,true);editor.focus({preventScroll:true});editor.setSelectionRange(editor.value.length,editor.value.length);
 }
 function saveDraft(text){
- if(onFresh()){freshDrafts[part]=text;return storeLab('yol-bos'+part,text)}
- if(onPath()){pathDrafts[part]=text;return storeLab('yol-kod'+part,text)}
+ if(onFresh()){freshDrafts[part]=text;return storeLab('yol-bos'+idOf(part),text)}
+ if(onPath()){pathDrafts[part]=text;return storeLab('yol-kod'+idOf(part),text)}
  drafts[task]=text;return storeLab(keyFor('code'+task),text);
 }
 function saveWin(){
  if(onPath()){
-  pathDone[part]=draft();storeLab('yol-gecen'+part,draft());
-  if(!pathDone.every(Boolean))return;
+  pathDone[part]=draft();storeLab('yol-gecen'+idOf(part),draft());
+  if(part>=WARM||!stepsDone())return;
  }
  wins[task]=true;storeLab(keyFor('won'+task),'1');
 }
 function drawPath(){
- $('path').hidden=!onPath();if(!onPath())return;
- $('path').innerHTML=pathSteps.map((s,i)=>'<button class="'+(pathDone[i]?'done':'')+(getLog(pathKey(i,true)).won?' fresh':'')+'" id="part'+i+'" title="'+s.title+'" aria-label="Adım '+(i+1)+' · '+s.title+(pathDone[i]?' · Tamamlandı':'')+(getLog(pathKey(i,true)).won?' · Boş sayfadan yazıldı':'')+'" aria-pressed="'+(i===part)+'"><b>'+(i+1)+'</b>'+(i===part?'<span>'+s.label+'</span>':'')+'</button>').join('')+(pathDone[5]?'<button id="classic">Klasik</button>':'');
- pathSteps.forEach((_,i)=>bind('part'+i,()=>{if(i!==part||fresh||labGrid!==goal().map)openPart(i)}));
+ $('path').hidden=task>0;if(task)return;
+ if(!onPath()){$('path').innerHTML='<button id="toTalk" title="Çözümü baştan sona yazmaya hazırlan">Mülakat aşamaları '+talkDone()+'/'+stages()+'</button>';bind('toTalk',()=>openPart(nextTalk()));return}
+ const {from,rows}=trackOf(part),count=rows.length,main=!from,all=warmDone()===warmups.length;
+ $('path').innerHTML=(!main?'':'<button id="toWarm" class="'+(all?'done':'')+'" title="Beş kısa Python alıştırması">Isınma'+(all?'':' '+warmDone()+'/'+warmups.length)+'</button>')
+  +allSteps.slice(from,from+count).map((s,k)=>{
+   const i=from+k,again=getLog(pathKey(i,true)).won;
+   return '<button class="'+(pathDone[i]?'done':'')+(again?' fresh':'')+'" id="part'+i+'" title="'+s.title+'" aria-label="'+stepName(i)+' · '+s.title+(pathDone[i]?' · Tamamlandı':'')+(again?' · Boş sayfadan yazıldı':'')+'" aria-pressed="'+(i===part)+'"><b>'+(k+1)+'</b>'+(i===part?'<span>'+s.label+'</span>':'')+'</button>';
+  }).join('')+(main?(pathDone[WARM-1]?'<button id="classic">Klasik</button>':'')+'<button id="toTalk" class="'+(talkDone()===stages()?'done':'')+'" title="Çözümü baştan sona yazmaya hazırlan">Mülakat</button>':'<button id="toSteps">'+(rank?'Kod görevleri':'6 adım')+'</button>');
+ for(let i=from;i<from+count;i++)bind('part'+i,()=>{if(i!==part||fresh||labGrid!==goal().map)openPart(i)});
+ if(!main)bind('toSteps',()=>openPart(stepsDone()?WARM-1:pathDone.findIndex(x=>!x)));else{bind('toWarm',()=>openPart(nextWarm()));bind('toTalk',()=>openPart(nextTalk()))}
  if($('classic'))bind('classic',showClassic);
 }
 function showWhy(){
@@ -242,23 +269,25 @@ function initLesson(i,custom=null){
  task=i;checks=[];issue=null;traceIndex=-1;traceLine=errorLine=0;traceCase=0;traceError=-1;setTraceUi(false);
  if(onPath())pathGoal=makePathGoal();
  const t=goal();if(custom===t.map)custom=null;labGrid=custom||t.map;
- caseList=onPath()&&!lastPart()?[[custom?'Çizdiğin harita':t.mapName,labGrid],...t.cases].map(([name,map])=>({name,grid:map,expected:t.expect(map)})):[[custom?'Çizdiğin harita':t.name,labGrid],...examples,...extraTests.slice(0,4*rank)].map(([name,map])=>({name,grid:map,expected:generate(map).count}));
+ caseList=!countsGroups()?[[custom?'Çizdiğin harita':t.mapName,labGrid],...t.cases].map(([name,map])=>({name,grid:map,expected:t.expect(map)})):[[custom?'Çizdiğin harita':t.name,labGrid],...examples,...extraTests.slice(0,4*rank)].map(([name,map])=>({name,grid:map,expected:generate(map).count}));
  $('level').textContent='0'+(i+1);
  $('levelname').textContent=custom?'Özel harita':t.name;
  $('unitTitle').textContent=t.unit;$('visitTitle').textContent='İşaretli';
  $('labBar').hidden=false;$('givenFile').hidden=!t.helper;
  setBoard(labGrid);instruction();file(0);initialResult();
+ // Soluk satırların altındaki ilk boşluk açılışta görünsün.
+ if(onPath()&&pathGoal.old.size)toLine(draft().split('\n').findIndex(x=>x.split('#')[0].includes('...'))+1);
  $('saveLabel').textContent='Python 3 · Çevrimdışı';
 }
 function instruction(){
  delete $('deck').dataset.verdict;
  $('tracebar').hidden=true;$('missions').hidden=false;
  $('compactLine')?.remove();$('answers').replaceChildren();
- $('topic').textContent=(onPath()?'Adım '+(part+1)+' / '+pathSteps.length:'Kod görevi '+(task+1)+' / 4')+' · '+goal().type;drawPath();
+ $('topic').textContent=(onPath()?stepName(part)+' / '+trackOf(part).rows.length:'Kod görevi '+(task+1)+' / 4')+' · '+goal().type;drawPath();
  $('heading').textContent=goal().title;$('desc').innerHTML=goal().detail;
  $('missions').innerHTML=lessons.map((t,i)=>'<button class="lesson '+(wins[i]?'won':'')+'" id="lesson'+i+'" aria-pressed="'+(i===task)+'"><small>'+(wins[i]?icon('ok'):i+1)+'</small>'+t.short+'</button>').join('')+'<div class="grow"></div><button id="real" title="Gerçek hayat örnekleri" aria-label="Gerçek hayat örnekleri">'+icon('globe')+'Gerçek hayat</button><button id="codeJump" aria-label="Editöre git">'+icon('code')+' Yaz</button>';
  lessons.forEach((t,i)=>bind('lesson'+i,()=>{if(task!==i||labGrid!==goal().map)initLesson(i)}));bind('real',realCases);
- if(onPath()){$('desc').insertAdjacentHTML('beforeend',' <button id="whyStep">Neden gerekli?</button>');bind('whyStep',showWhy);if(!part){$('desc').insertAdjacentHTML('beforeend',' <button id="sizes">len ve range nedir?</button>');bind('sizes',showSizes)}}
+ if(onPath()){$('desc').insertAdjacentHTML('beforeend',' <button id="whyStep">Neden gerekli?</button>');bind('whyStep',showWhy);if(!part||part>WARM+2&&part<=TALK){$('desc').insertAdjacentHTML('beforeend',' <button id="sizes">len ve range nedir?</button>');bind('sizes',showSizes)}}
  bind('codeJump',()=>{$('studio').scrollIntoView({behavior:reduce?'instant':'smooth'});editor.focus({preventScroll:true})});
 }
 function realCases(){
@@ -266,7 +295,7 @@ function realCases(){
  lessons.forEach((t,i)=>bind('to'+i,()=>i===task?dial.close():initLesson(i)));
 }
 function labHelp(){
- haltTrace();modal('Kod atölyesi',`<p>Kolay seviyenin ilk görevinde <b>tara</b> fonksiyonunu altı küçük adımda sen kurarsın. Geçtiğin adımın kodu sonraki adımda <b>hazir.py</b> içine girer. Üstteki numaralarla adımlar arasında gez. Adımı geçince <b>Şimdi sen yaz</b> ile aynı fonksiyonu boş sayfadan yazabilirsin. <b>Yolculuğum</b> denemelerini, düzelttiğin hataları ve kodunun nasıl değiştiğini gösterir. <b>İpucu</b> önce bir soru sorar, sonra gereken parçayı, en son kodu verir. Sarı alana tıklayarak üç noktayı seçebilir, Tab ile girinti ekleyebilirsin.</p>
+ haltTrace();modal('Kod atölyesi',`<p>Python’a yeni başlıyorsan <b>Isınma</b> ile beş kısa fonksiyon yaz: kare okuma, satır ve sütun sayma, döngü kurma. Dilersen <b>6 adım</b> düğmesiyle atla. <b>Mülakat</b>, aynı çözümü yardımcı fonksiyonlar olmadan kurdurur. Kolay’da dokuz küçük aşama vardır, bazı satırlar hazırdır ve yorumlar her satırı açıklar. Önceki aşamadan gelen satırlar soluk görünür. Beş aşamalı Orta’da yalnızca plan, Zor’da yalnızca soru vardır. Geçtiğin her aşamada mülakatçı sorularını cevaplarsın.</p><p>Kolay seviyenin ilk görevinde <b>tara</b> fonksiyonunu altı küçük adımda sen kurarsın. Geçtiğin adımın kodu sonraki adımda <b>hazir.py</b> içine girer. Üstteki numaralarla adımlar arasında gez. Adımı geçince <b>Şimdi sen yaz</b> ile aynı fonksiyonu boş sayfadan yazabilirsin. <b>Yolculuğum</b> denemelerini, düzelttiğin hataları ve kodunun nasıl değiştiğini gösterir. <b>İpucu</b> önce bir soru sorar, sonra gereken parçayı, en son kodu verir. Sarı alana tıklayarak üç noktayı seçebilir, Tab ile girinti ekleyebilirsin.</p>
  <h3>Zorluk seviyesi</h3><p>Üst menüdeki seviye düğmesiyle zorluğu değiştirebilirsin. Kolay seviyede sarı satırları tamamla. Orta seviyede döngüleri yaz. Zor seviyede baştan çöz ve fonksiyon bittiğinde girdinin değişmediğinden emin ol. Her seviyede ayrı bir kod taslağın var.</p>
  <h3>Satır satır ilerle</h3><p><b>Adım adım</b> ile Python’u çalıştır ve kendi kodunun ilk çalışan satırında dur. → ve ← tuşlarıyla kayıtta ilerle ya da geri git. Her tıklama haritadaki bir olaya gider: bak, karar ver, işaretle, sıraya ekle, git. Aradaki satırları da görmek için <b>Satır satır göster</b> düğmesini kullan. Değişime git, konumun, işaretin veya sayacın değiştiği bir sonraki adıma atlar. Kendi satırıma git ile hazır yardımcıyı atla. Düzenle ile koduna dön. Bir grubu iki kere sayarsan ve sayaç izlenebiliyorsa sonuçta Çift sayımı bul düğmesi açılır.</p>
  <h3>Kodunu çalıştır</h3><p><b>Çalıştır</b> ile Piko, kodunun gezdiği karelerde ilerler. Kod bir komşuya bakınca Piko’dan o kareye bir ışık uzanır. Balon, bakılan karenin üstünde deniz, kara, işaret, sınır ve hatayı gösterir. Harita kenarındaki <b>r = 1</b> gibi etiketler Piko’nun hangi değişkenlere göre durduğunu söyler. Alttaki cümle de neden hareket ettiğini anlatır. Hazır fonksiyon ilk adada satır satır, sonrakilerde hızlı oynar. 1× düğmesiyle hızı değiştir, <b>Duraklat</b> ile dur. </p><p>Çalıştır veya Ctrl/⌘ + Enter ile Python kodunu test et. İlk test ekrandaki harita, diğerleri boş matris, çapraz temas ve benzeri sınır durumları. Her test yeni bir listeyle başlar. <b>hazir.py</b> görevde sana verilen yardımcı koddur.</p>
@@ -287,7 +316,9 @@ function syncScroll(){under.scrollTop=editor.scrollTop;under.scrollLeft=editor.s
 function paint(){
  const rows=editor.value.split('\n'),meta=rows.map((s,i)=>i+1===traceLine?'live':!activeFile&&i+1===errorLine?'error':s.split('#')[0].includes('...')?'todo':'');
  gutter.innerHTML=rows.map((s,i)=>'<div class="'+meta[i]+'">'+(i+1)+'</div>').join('');
- under.innerHTML=rows.map((s,i)=>'<div class="'+meta[i]+'">'+(formatLine(s)||' ')+'</div>').join('');
+ // Önceki aşamadan gelen satırlar soluk durur, göz yeni satırlara gitsin.
+ const old=!activeFile&&traceIndex<0&&onPath()&&!fresh&&goal().old;
+ under.innerHTML=rows.map((s,i)=>'<div class="'+(meta[i]||(old&&old.has(s)?'old':''))+'">'+(formatLine(s)||' ')+'</div>').join('');
  $('fillNext').hidden=!!activeFile||!rows.some(x=>x.split('#')[0].includes('...'))||traceIndex>=0;
  showNote();syncScroll();
 }
@@ -337,7 +368,7 @@ let measured='';
 function showNote(){
  const lines=editor.value.split('\n'),at=editor.value.slice(0,editor.selectionStart).split('\n').length-1;
  const blank=activeFile?-1:lines.findIndex(s=>s.split('#')[0].includes('...'));
- const i=document.activeElement===editor||blank<0?at:blank,note=lineNote(lines[i]||'',mapSize(labGrid),lines[i-1]);
+ const i=document.activeElement===editor||blank<0?at:blank,note=lineNote(lines[i]||'',mapSize(labGrid),lineAbove(lines,i));
  const ruler=traceIndex>=0?'':onPath()&&!part&&document.activeElement!==editor?'rc':measures(lines[i]||'');
  if(ruler!==measured){measured=ruler;world?.setMeasure(ruler);drawMatrix()}
  $('lineNote').hidden=traceIndex>=0;
@@ -390,11 +421,27 @@ function offerHelp(solution=false){
 function terminal(tab){
  $('stdout').hidden=!tab;$('results').hidden=tab;$('checks').setAttribute('aria-pressed',!tab);$('print').setAttribute('aria-pressed',tab);
 }
-const canFresh=()=>onPath()&&!fresh&&!!pathDone[part];
-const freshOffer=()=>canFresh()?'<button id="fromBlank">'+icon('pen')+'Şimdi sen yaz</button>':onFresh()?'<button id="toFirst">Önceki koduma dön</button>':'';
+const canFresh=()=>onPath()&&part<TALK&&!fresh&&!!pathDone[part];
+const freshOffer=()=>canFresh()?'<button id="fromBlank">'+icon('pen')+'Şimdi sen yaz</button>':onFresh()?'<button id="toFirst">Önceki koduma dön</button>':onTalk()&&goal().asks&&pathDone[part]?'<button id="askMe">Mülakatçı soruyor'+(storage('yol-soru'+idOf(part))?' ✓':'')+'</button>':'';
 function bindFresh(){
  if($('fromBlank'))bind('fromBlank',()=>writeFresh(part));
  if($('toFirst'))bind('toFirst',()=>openPart(part));
+ if($('askMe'))bind('askMe',()=>askMe());
+}
+// Geçilen aşamanın kodu üzerine sorular. Seçenekler, önce sesli cevap verilsin diye sonradan açılır.
+function askMe(k=0){
+ haltTrace();const {asks}=goal(),a=asks[k],rows=[...a.wrong];rows.splice((part+k)%3,0,a.right);
+ modal('Mülakatçı soruyor','<p>Soru '+(k+1)+' / '+asks.length+'</p><h3>'+esc(a.q)+'</h3><div id="reply"><p>Önce cevabını sesli söyle, sonra seçeneklere bak.</p><div class="choices"><button id="showReplies">Cevabımı söyledim</button></div></div>');
+ bind('showReplies',()=>{
+  $('reply').innerHTML='<div class="choices replies">'+rows.map((x,i)=>'<button id="reply'+i+'">'+esc(x)+'</button>').join('')+'</div><div id="replyWhy" role="status"></div>';
+  rows.forEach((x,i)=>bind('reply'+i,()=>{
+   const ok=x===a.right,last=k===asks.length-1;$('reply'+i).classList.add(ok?'right':'wrong');
+   if(!ok){$('replyWhy').innerHTML='<p>Bu değil. Kodunu bir haritada düşün ve bir daha dene.</p>';return}
+   rows.forEach((_,j)=>$('reply'+j).disabled=true);if(last)storeLab('yol-soru'+idOf(part),'1');
+   $('replyWhy').innerHTML='<p class="callout"><b>Doğru.</b> '+esc(a.why)+'</p><div class="choices"><button id="askNext">'+(last?'Bitti':'Sonraki soru')+'</button></div>';
+   bind('askNext',()=>{if(!last){askMe(k+1);return}dial.close();if($('askMe'))$('askMe').textContent='Mülakatçı soruyor ✓'});
+  }));
+ });
 }
 function initialResult(){
  terminal(false);$('checkCount').textContent='– / '+caseList.length;
@@ -422,10 +469,10 @@ async function startPython(){
 const blanks=()=>draft().split('\n').map((s,k)=>[s,k+1]).filter(([s])=>s.split('#')[0].includes('...'));
 // Eksik kod Python'a gitmeden söylenir. Boşluğu bilerek bırakan yine de çalıştırabilir.
 function warnMissing(intent,selected){
- const empty=blanks(),name=onPath()&&pathSteps[part].solution.match(/^def (\w+)/m)[1],noDef=name&&!new RegExp('^\\s*def\\s+'+name+'\\b','m').test(draft());
+ const empty=blanks(),name=onPath()&&signature(part).match(/^\w+/)[0],noDef=name&&!new RegExp('^\\s*def\\s+'+name+'\\b','m').test(draft());
  if(!empty.length&&!noDef)return false;
  const rows=draft().split('\n'),title=noDef?name+' henüz yok':'Satır '+empty.map(([,k])=>k).join(', ')+' hâlâ boş';
- const note=empty.length?lineNote(empty[0][0],mapSize(labGrid),rows[empty[0][1]-2]):'';
+ const note=empty.length?lineNote(empty[0][0],mapSize(labGrid),lineAbove(rows,empty[0][1]-1)):'';
  const body=noDef?'Fonksiyonu <code>def '+esc(signature(part))+':</code> satırıyla başlat.':(note?esc(note)+' ':'')+'Üç noktanın yerine kodunu yaz.';
  file(0);terminal(false);
  $('results').innerHTML='<strong class="bad">'+title+'</strong><p>'+body+'</p>'+(noDef?'':'<button id="fillIt">Boşluğa git</button><button id="runAnyway">Böyle çalıştır</button>');
@@ -461,7 +508,7 @@ async function execute(intent="all",selected=0,anyway=false){
     $('runtime').textContent='Python '+version;
     $('results').innerHTML='<strong>Testler çalışıyor…</strong>';
     clearTimeout(runTimer);runTimer=setTimeout(()=>failRun('Süre doldu. while döngüsü her adımda bir hücre çıkarıyor mu? Ziyaretleri kontrol et.'),6500);
-    pythonWorker.postMessage({code:draft(),helper:goal().helper,task,protect:rank===2,cases:indices.map(i=>caseList[i])});return;
+    pythonWorker.postMessage({code:draft(),helper:goal().helper,task,protect:onPath()?!!goal().protect:rank===2,cases:indices.map(i=>caseList[i])});return;
    }
    if(kind==='error'){failRun(message);return}
    if(kind!=='result')return;
@@ -489,8 +536,9 @@ function diagnosis(i){
  if(t.error)return explainError(t.error,i);
  if(t.ok)return 'Beklenen '+a.expected+' · Kodun '+esc(t.result)+' döndürdü.';
  const empty=blanks();
- if(empty.length)return 'Satır '+empty.map(([,k])=>k).join(', ')+' hâlâ boş. '+esc(lineNote(empty[0][0],mapSize(labGrid),draft().split('\n')[empty[0][1]-2]));
+ if(empty.length)return 'Satır '+empty.map(([,k])=>k).join(', ')+' hâlâ boş. '+esc(lineNote(empty[0][0],mapSize(labGrid),lineAbove(draft().split('\n'),empty[0][1]-1)));
  if(t.result==='None')return 'Fonksiyon bir sonuç döndürmedi. return satırını kontrol et.';
+ if(onPath()&&part>=WARM&&!countsGroups()&&t.result!==String(a.expected))return Number(t.result)>a.expected?goal().more:goal().less;
  if(t.result==='0'&&a.expected>0)return 'Sonuç 0 oldu. Her yeni grup için sayacı bir kez artır ve son değerini döndür.';
  if(!countsGroups())return Number(t.result)>a.expected?goal().more:goal().less;
  if(Number(t.result)>a.expected)return 'Fazladan grup saydın. Bağlı hücrelerin hepsini aynı aramada işaretledin mi?';
@@ -610,7 +658,7 @@ function markEvents(){
  record.forEach((t,i)=>{
   const p=record[i-1],first=!t.file&&!t.call&&!own.has(t.line);if(first)own.add(t.line);
   const looks=t.entered!==false&&(t.peek||t.robot!==p?.robot)&&place(t)!==last;
-  const asks=/^(el)?if\b/.test(t.src)&&!t.call&&(t.peek||t.current>=0)&&(/\]\s*\[|kara_mi\(/.test(t.src)||t.entered===false);
+  const asks=/^(el)?if\b/.test(t.src)&&!t.call&&(t.peek||t.current>=0)&&(/\]\s*\[|kara_mi\(|kare_oku\(/.test(t.src)||t.entered===false);
   const calls=['isaretle','tara'].includes(t.call?.[0]),back=p?.fn==='tara'&&t.fn!=='tara'&&/\btara\(/.test(t.src);
   const queue=t.qname&&p?.qname===t.qname&&t.q.join()!==p.q.join()||t.qname&&/^while\b/.test(t.src)&&t.entered===false;
   t.asks=asks;
@@ -699,7 +747,7 @@ function openTrace(i,style='live'){
   const row=who&&!call&&src.startsWith('for '+who[0]+' in range');
   if(cur>=0&&!row)robot=cur;
   // Komşular bitince Piko doğrulur.
-  const over=entered===false&&/^for \w+\s*,/.test(src),leaf=fn==='kara_mi'||fn==='isaretle';
+  const over=entered===false&&/^for \w+\s*,/.test(src),leaf=['kare_oku','kara_mi','isaretle'].includes(fn);
   const look=over?null:leaf||uses(probe)?probe:cur<0?outside:null,cell=look===probe?pos:-1;
   const peek=look&&data.n&&cell!==robot?{names:look.slice(0,2),r:look[2],c:look[3],cell}:null;
   const touch=added[0]??(peek&&cell>=0?cell:cur);
@@ -874,20 +922,20 @@ function showJourney(){
    +(changed?'<h4>İlk denemen → son hâli</h4><div class="block diff">'+diffLines(log.first,log.last).map(([k,s])=>'<div class="'+(k==='+'?'add':k==='-'?'cut':'')+'"><i>'+(k==='-'?'−':k)+'</i>'+formatLine(s)+'</div>').join('')+'</div>':log.last?'<h4>'+(log.runs===1?'İlk denemede geçen kodun':'Kodun')+'</h4><div class="block">'+log.last.trimEnd().split('\n').map(formatLine).join('\n')+'</div>':'')
    +errs(fixed,'Düzelttiğin hatalar')+errs(open,'Üzerinde çalıştığın hatalar');
  };
- const steps=pathSteps.map((s,i)=>({s,i,a:getLog(pathKey(i)),b:getLog(pathKey(i,true)),done:!!pathDone[i]}));
+ const every=allSteps.map((s,i)=>({s,i,a:getLog(pathKey(i)),b:getLog(pathKey(i,true)),done:!!pathDone[i]})),steps=every.slice(0,WARM),warm=every.slice(WARM,TALK),talk=every.slice(TALK),talkLevel=()=>Math.max(0,[0,1,2].findIndex(k=>talkDone(k)<stages(k)));
  const others=allLessons.flatMap((rows,k)=>rows.map((t,j)=>({t,k,j,log:getLog('gunluk-'+keyFor('gorev'+j,k)),done:allWins[k][j]}))).filter(x=>(x.k||x.j)&&(x.done||x.log.runs));
- const all=[...steps.flatMap(x=>[x.a,x.b]),...others.map(x=>x.log)],sum=f=>all.reduce((n,log)=>n+f(log),0);
- const next=steps.find(x=>!x.done),again=steps.find(x=>x.done&&!x.b.won)||steps.find(x=>x.b.won?.help);
+ const all=[...every.flatMap(x=>[x.a,x.b]),...others.map(x=>x.log)],sum=f=>all.reduce((n,log)=>n+f(log),0);
+ const next=(steps.some(x=>x.done||x.a.runs)?null:warm.find(x=>!x.done))||steps.find(x=>!x.done),again=steps.find(x=>x.done&&!x.b.won)||steps.find(x=>x.b.won?.help);
  const stat=(n,text)=>'<div><b>'+n+'</b><span>'+text+'</span></div>';
  modal('Yolculuğum','<div class="stats4">'+stat(steps.filter(x=>x.done).length+' / 6','adım tamam')+stat(steps.filter(x=>x.b.won).length+' / 6','boş sayfadan')+stat(sum(l=>l.runs),'deneme')+stat(sum(l=>l.errors.filter(e=>e.fixed).length),'düzelen hata')+'</div>'
-  +(again||next?'<div class="callout nextUp"><span>'+(again?'<b>Sıradaki önerim:</b> '+again.s.label+' kodunu '+(again.b.won?'bu kez yardımsız':'boş sayfadan')+' yaz.':'<b>Sıradaki önerim:</b> Adım '+(next.i+1)+', '+next.s.title)+'</span><button id="doNext">Başla</button></div>':'<p class="callout">Altı adımı da yardımsız, boş sayfadan yazdın.</p>')
-  +steps.map(x=>'<details class="trip" id="trip'+x.i+'"><summary><b>'+(x.i+1)+'</b><span>'+x.s.label+'</span>'+(x.done?helped(x.a.won||x.a.before?x.a:{...x.a,before:true}):tag(x.a.runs?'Sürüyor':'Başlamadı','old'))+(x.b.won?tag('Boş sayfa · '+helpName(x.b),x.b.won.help>2?'code':x.b.won.help?'hint':'solo'):'')+'</summary>'+(story(x.a,'Boşluk doldurarak')+story(x.b,'Boş sayfadan')||'<p>Henüz çalıştırmadın.</p>')+'<div class="choices"><button id="goStep'+x.i+'">Adımı aç</button>'+(x.done?'<button id="goBlank'+x.i+'">Boş sayfadan yaz</button>':'')+'</div></details>').join('')
+  +(again||next?'<div class="callout nextUp"><span>'+(again?'<b>Sıradaki önerim:</b> '+again.s.label+' kodunu '+(again.b.won?'bu kez yardımsız':'boş sayfadan')+' yaz.':'<b>Sıradaki önerim:</b> '+stepName(next.i)+', '+next.s.title)+'</span><button id="doNext">Başla</button></div>':talk.some(x=>!x.done)?'<div class="callout nextUp"><span><b>Sıradaki önerim:</b> Mülakat · '+ranks[talkLevel()]+', '+every[nextTalk(talkLevel())].s.title+'</span><button id="doNext">Başla</button></div>':'<p class="callout">Altı adımı boş sayfadan, mülakat sorusunu baştan sona yazdın.</p>')
+  +[...warm,...steps,...talk].map(x=>(x.i>=TALK&&x.i===trackOf(x.i).from?'<h3>Mülakat · '+ranks[trackOf(x.i).level]+' · '+talkDone(trackOf(x.i).level)+' / '+stages(trackOf(x.i).level)+'</h3>':x.i===WARM?'<h3>Isınma · '+warmDone()+' / '+warm.length+'</h3>':x.i?'':'<h3>Altı adım</h3>')+'<details class="trip" id="trip'+x.i+'"><summary><b>'+(x.i-trackOf(x.i).from+1)+'</b><span>'+x.s.label+'</span>'+(x.done?helped(x.a.won||x.a.before?x.a:{...x.a,before:true}):tag(x.a.runs?'Sürüyor':'Başlamadı','old'))+(x.b.won?tag('Boş sayfa · '+helpName(x.b),x.b.won.help>2?'code':x.b.won.help?'hint':'solo'):'')+'</summary>'+(story(x.a,x.i<talkFrom(1)?'Boşluk doldurarak':'Denemelerin')+story(x.b,'Boş sayfadan')||'<p>Henüz çalıştırmadın.</p>')+'<div class="choices"><button id="goStep'+x.i+'">Adımı aç</button>'+(x.done&&x.i<TALK?'<button id="goBlank'+x.i+'">Boş sayfadan yaz</button>':'')+'</div></details>').join('')
   +(others.length?'<h3>Diğer görevler</h3>'+others.map(x=>'<details class="trip"><summary><b>'+(x.j+1)+'</b><span>'+x.t.name+' · '+ranks[x.k]+'</span>'+(x.done?helped(x.log.won||x.log.before?x.log:{...x.log,before:true}):tag('Sürüyor','old'))+'</summary>'+(story(x.log,'Denemelerin')||'<p>Bu görevi günlük tutulmadan önce geçtin.</p>')+'</details>').join(''):'')
   +'<p class="small">Günlük yalnızca bu tarayıcıda durur.</p>');
  // Başka seviyedeyken de adımlar açılabilsin diye önce Kolay seviyeye dönülür.
- const open=f=>()=>{dial.close();if(rank)setRank(0);f()};
- steps.forEach(x=>{bind('goStep'+x.i,open(()=>openPart(x.i)));if(x.done)bind('goBlank'+x.i,open(()=>writeFresh(x.i)))});
- if($('doNext'))bind('doNext',open(()=>again?writeFresh(again.i):openPart(next.i)));
+ const open=(f,k=0)=>()=>{dial.close();if(rank!==k)setRank(k);f()};
+ every.forEach(x=>{bind('goStep'+x.i,open(()=>openPart(x.i),trackOf(x.i).level));if(x.done&&x.i<TALK)bind('goBlank'+x.i,open(()=>writeFresh(x.i)))});
+ if($('doNext'))bind('doNext',open(()=>again?writeFresh(again.i):openPart((next||every[nextTalk(talkLevel())]).i),again||next?0:talkLevel()));
 }
 function visitFile(i){if(traceIndex>=0)closeTrace();file(i)}
 bind('labToggle',()=>toggleLab(!lab));bind('myFile',()=>visitFile(0));bind('givenFile',()=>visitFile(1));bind('fillNext',nextBlank);

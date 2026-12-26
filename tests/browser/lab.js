@@ -97,6 +97,8 @@ export const test = base.extend({
     page.on('request', r => { if (/^https?:/.test(r.url())) problems.push('Ağ isteği: ' + r.url()); });
     await page.goto(page_url);
     await expect(page.locator('#heading')).not.toBeEmpty();
+    // İlk açılış ısınmadır. Diğer testler altı adımın ilkinden başlar.
+    await page.locator('#toSteps').click();
     await use(new Lab(page));
     expect(problems, 'Oyun hatasız ve çevrimdışı çalışmalı').toEqual([]);
   },

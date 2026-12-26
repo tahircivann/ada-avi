@@ -33,7 +33,7 @@ class LearningSteps(unittest.TestCase):
         return len(checks) == len(step['cases']) and all(c['ok'] for c in checks)
 
     def test_samples_pass_and_starters_fail(self):
-        self.assertEqual(len(self.steps), 5)
+        self.assertEqual(len(self.steps), 20)
         for label, step in self.steps.items():
             with self.subTest(step=label):
                 self.assertTrue(self.passed(label, step['solution']))
@@ -52,6 +52,15 @@ class LearningSteps(unittest.TestCase):
             self.assertEqual(rows[i + 1][15], 'isaretle')
         # isaretle içindeyken bakılan kare, çağıran fonksiyondaki adıyla bildirilir.
         self.assertIn(['kr', 'kc'], [s[13][:2] for s in rows if s[15] == 'isaretle' and s[13]])
+
+    def test_warmup_counter_is_followed_only_in_own_code(self):
+        def counts(label):
+            step = self.steps[label]
+            return [s[4] for s in grade(step['solution'], step['helper'], step['cases'])['checks'][0]['steps']]
+        self.assertEqual(max(counts('satir_kara')), 4)
+        self.assertEqual(sorted(set(counts('kara_say'))), [0, 2, 4, 5])
+        # Kuyruk adımının hazir.py dosyasındaki kara_say, ekrandaki sayacı oynatmamalı. Yalnızca sonuç görünür.
+        self.assertEqual(set(counts('kuyruk')), {0, self.steps['kuyruk']['cases'][0]['expected']})
 
     def test_typical_mistakes_are_caught(self):
         mistakes = {

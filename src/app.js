@@ -1,9 +1,9 @@
 import {createWorld} from './gfx';
 import {generate,levels as basicLevels,source,coord,dirs} from './engine';
 import {icon,paintIcons} from './icons';
-import {pathSteps} from './path';
+import {pathSteps,warmups,interview} from './path';
 import {newLog,readLog,addRun,addHelp,restart,helpName,diffLines} from './journal';
-import {lineNote,measures,narrate,explain} from './explain';
+import {lineNote,lineAbove,measures,narrate,explain} from './explain';
 paintIcons();
 const $=id=>document.getElementById(id);
 const bind=(id,fn)=>$(id).onclick=fn;
@@ -62,7 +62,7 @@ function setRank(next){
  const flying=!!pilot;
  const custom=lab&&labGrid!==goal().map?labGrid:null;
  if(lab){cancelRun();haltTrace()}
- rank=next;levels=mapSets[rank];
+ rank=next;levels=mapSets[rank];moveTalk(rank);
  try{localStorage.setItem('ada-zorluk',String(rank))}catch{}
  score=readStars(rank);previousScore=0;updateScore();showRank();
  lessons=allLessons[rank];drafts=allDrafts[rank];wins=allWins[rank];

@@ -29,6 +29,24 @@ const blankNotes=[
 ];
 const lineNotes=[
  [/^from collections import/,'deque, iki ucundan da hızlı eleman alınabilen bir sıradır.'],
+ [/^if not \w+( or not \w+\[0\])?:/,'Harita boşsa bakılacak kare yok. Bu kontrol, grid[0] okunurken çıkacak hatayı önler.'],
+ [/^\w+\s*=\s*set\(\)$/,'Boş bir küme açar. Uğranan konumlar burada tutulur, harita değişmez.'],
+ [/^\w+\s*,\s*\w+\s*=\s*\w+\s*,\s*\w+\s*\+\s*1$/,'Sağdaki karenin konumu. Satır aynı kalır, sütun bir artar.'],
+ [/^return \w+\s*,\s*\w+$/,'Bir konumu geri verir: önce satır, sonra sütun.'],
+ [/^(\w+)\s*,\s*(\w+)\s*=\s*tara\(/,'tara fonksiyonunu çağırır ve verdiği konumu iki değişkene ayırır.'],
+ [/^(\w+)\s*=\s*tara\(/,'tara fonksiyonunu çağırır ve bekleyen kareleri saklar.'],
+ [/^\(\w+.*\),$/,'Üstteki satırın devamı. Sıradaki komşunun konumu.'],
+ [/^def kare_oku/,'(r, c) karesinde yazan değeri verir: \'1\' ya da \'0\'.'],
+ [/^def satir_say/,'Haritanın kaç satırı olduğunu verir.'],
+ [/^def sutun_say/,'Haritanın kaç sütunu olduğunu verir.'],
+ [/^def satir_kara/,'Tek bir satırdaki karaları sayar. Hangi satır olduğunu r söyler.'],
+ [/^def kara_say/,'Haritadaki bütün karaları sayar.'],
+ [/^return (\w+)\[(\w+)\]\[(\w+)\]$/,m=>'Önce '+m[2]+' satırını, sonra o satırdaki '+m[3]+' karesini alır ve değerini geri verir.'],
+ [/^return len\((\w+)\)$/,(m,g)=>'len('+m[1]+') listedeki satırları sayar. Bu haritada '+g.rows+'.'],
+ [/^return len\((\w+)\[0\]\)$/,(m,g)=>m[1]+'[0] ilk satırdır, len(...) onun karelerini sayar. Bu haritada '+g.cols+'.'],
+ [/^(\w+)\s*\+=\s*(\w+)\(/,m=>m[2]+' fonksiyonunu çağırır ve cevabını '+m[1]+' toplamına ekler.'],
+ [/^(if|elif) .*kare_oku\(/,"Senin fonksiyonun '1' cevabını verdiyse alttaki satır çalışır."],
+ [/^(\w+)\s*=\s*len\(\w+\)\s*\/\/\s*2$/,(m,g)=>'Ortadaki satırın numarası: '+g.rows+' // 2 = '+Math.floor(g.rows/2)+'. // böler ve küsuratı atar.'],
  [/^def kara_mi/,'Bir soru sorar: (r, c) haritanın içinde ve kara mı? Cevabı True ya da False.'],
  [/^def isaretle/,'Bir kareyi gezildi diye işaretler.'],
  [/^def komsular/,'Bir karenin sağ, sol, alt ve üst konumlarını verir.'],
@@ -80,12 +98,17 @@ function numbers(a,b){
  const all=Array.from({length:Math.max(0,b-a)},(_,i)=>a+i);
  return !all.length?'hiç değer yok':all.length>7?all.slice(0,3).join(', ')+', …, '+all.at(-1):all.join(', ');
 }
+/** i numaralı satırın üstündeki satır. Bölünmüş bir yorum tek yorum olarak birleşir. */
+export function lineAbove(lines,i){
+ let k=i;while(k>0&&/^\s*#/.test(lines[k-1]))k--;
+ return k<i?'# '+lines.slice(k,i).map(s=>s.trim().replace(/^#\s*/,'')).join(' '):lines[i-1]||'';
+}
 /** Satırın ne işe yaradığı. map={rows,cols} o anki haritanın boyutu, above üstteki satırdır. */
 export function lineNote(line,map=plainMap,above=''){
  const src=bare(line),remark=s=>(s.split('#')[1]||'').trim().replaceAll('İ','i').toLowerCase();
  if(src.includes('...')){
-  const own=remark(line)||(/^\s*#/.test(above)?remark(above):'');
-  const note=blankNotes.find(([re])=>re.test(own))?.[1]||(/^\s*def ada_say/.test(above)?wholeTask:'Bu satır boş. Üç noktanın yerine kodunu yaz.');
+  const from=line.includes('#')?line:/^\s*#/.test(above)?above:'',own=remark(from);
+  const note=blankNotes.find(([re])=>re.test(own))?.[1]||(/^\s*def ada_say/.test(above)?wholeTask:own?'Amaç: '+from.split('#')[1].trim():'Bu satır boş. Üç noktanın yerine kodunu yaz.');
   return typeof note==='function'?note(map):note;
  }
  if(!src)return line.trim()?'Bu bir not. Python # ile başlayan satırı çalıştırmaz.':'';
@@ -106,7 +129,7 @@ export function narrate(t,p,{home=p,n,base,terms,unit,groups,wraps}){
  if(src.includes('...')||t.thrown)return null;
  if(t.call){
   const [fn,args]=t.call,cell=args.length===2?'('+args.join(', ')+')':'';
-  return say('call',fn==='isaretle'&&cell?cell+' karesi işaretlenecek. Kod isaretle fonksiyonuna giriyor.':fn==='tara'&&cell?'tara başlıyor. '+cell+' karesinden bağlı bütün karelere yayılacak.':fn==='kara_mi'&&cell?cell+' kara mı? Cevabı kara_mi verecek.':fn==='komsular'&&cell?cell+' karesinin dört komşusu isteniyor.':fn+(cell||args.length?'('+args.join(', ')+')':'')+' çağrılıyor.');
+  return say('call',fn==='isaretle'&&cell?cell+' karesi işaretlenecek. Kod isaretle fonksiyonuna giriyor.':fn==='tara'&&cell?'tara başlıyor. '+cell+' karesinden bağlı bütün karelere yayılacak.':fn==='kare_oku'&&cell?cell+' karesinde ne yazıyor? Cevabı kare_oku verecek.':fn==='kara_mi'&&cell?cell+' kara mı? Cevabı kara_mi verecek.':fn==='komsular'&&cell?cell+' karesinin dört komşusu isteniyor.':fn+(cell||args.length?'('+args.join(', ')+')':'')+' çağrılıyor.');
  }
  const q0=home?.q||[],same=home&&home.qname===t.qname;
  const land=i=>base[i]==='1',seen=i=>t.seen.includes(i);
@@ -148,7 +171,7 @@ export function narrate(t,p,{home=p,n,base,terms,unit,groups,wraps}){
  }
  if(/^while\b/.test(src)&&t.qname)return say('wait',t.q.length?t.qname+' içinde '+t.q.length+' kare bekliyor, döngü sürüyor.':t.qname+' boşaldı. Gezilecek kare kalmadı.');
  if(/^(if|elif)\b/.test(src)){
-  const cell=t.peek?t.peek.cell:t.current,reads=/\]\s*\[|kara_mi\(|\bin\b/.test(src);
+  const cell=t.peek?t.peek.cell:t.current,reads=/\]\s*\[|kara_mi\(|kare_oku\(|\bin\b/.test(src);
   if(t.peek&&t.peek.cell<0)return wraps?say('wrap','Python '+xy(t.peek)+' için listenin sonundan okur. Önce sınırı kontrol et.'):say('edge',xy(t.peek)+' haritanın dışında.'+now);
   if(cell<0)return now?say('if',now.trim()):null;
   if(!reads)return say('inside',at(cell)+' haritanın içinde.'+now);
